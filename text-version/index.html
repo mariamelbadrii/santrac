@@ -89,6 +89,21 @@ dialog::backdrop{background:rgba(10,8,20,.6)}
 .toast[hidden]{display:none}
 footer{border-top:1px solid var(--line);padding:20px 0 40px;color:var(--ink2);font-size:15px}
 .tasknum{color:var(--pri);font-weight:700}
+.reader{background:var(--panel);border-bottom:1px solid var(--line)}
+.reader .wrap{display:flex;flex-wrap:wrap;gap:8px 12px;align-items:center;padding-block:10px}
+.reader button{min-height:44px;padding:8px 16px}
+.reader .set{display:flex;flex-wrap:wrap;gap:8px 12px;align-items:center}
+.reader .set label{display:inline;font-weight:600;font-size:15px}
+.reader select{width:auto;min-height:44px;margin:0;padding:6px 8px;font-size:16px;max-width:200px}
+.reader .opt{padding:4px 0}
+.reader .muted{flex-basis:100%;margin:0}
+.rdset{border:0;margin:0}.rdset summary{display:inline-flex;align-items:center;padding:8px 4px;color:var(--pri)}.rdset summary::before{content:"▸";margin-right:6px}.rdset[open] summary::before{content:"▾"}.rdset[open]{flex-basis:100%}.rdset .set{padding:4px 0}
+.rd-pill{position:fixed;top:8px;left:50%;transform:translateX(-50%);z-index:20;background:#1c1a29;color:#fff;border-radius:999px;padding:6px 8px 6px 16px;display:flex;gap:8px;align-items:center;box-shadow:0 4px 16px rgba(0,0,0,.3);max-width:94vw}
+.rd-pill[hidden]{display:none}
+.rd-pill button{border-color:#fff;color:#fff;background:transparent;min-height:44px;padding:6px 14px}
+.rd-pill span{font-size:15px;white-space:nowrap}
+.reading{outline:3px dashed #e8590c!important;outline-offset:4px;background:light-dark(#fff4e6,#3a2a12);border-radius:4px}
+@media (forced-colors:active){.reading{outline:3px solid Highlight!important}}
 @media (max-width:600px){h1{font-size:26px}body{font-size:16px}}
 @media (prefers-reduced-motion:no-preference){progress{transition:all .3s}}
 @media (forced-colors:active){nav.main a[aria-current=page]{border:2px solid CanvasText}.toast{border:2px solid CanvasText}}
@@ -117,6 +132,23 @@ footer{border-top:1px solid var(--line);padding:20px 0 40px;color:var(--ink2);fo
   </ul>
 </nav>
 
+<div class="reader" role="region" aria-label="Read aloud">
+  <div class="wrap">
+    <button type="button" id="rdPlay" class="pri"><span aria-hidden="true">🔊</span> Read this screen aloud</button>
+    <details class="rdset"><summary>Reading settings</summary>
+    <span class="set">
+      <label for="rdRate">Speed</label>
+      <select id="rdRate"><option value="0.75">Slow</option><option value="1" selected>Normal</option><option value="1.25">Fast</option><option value="1.5">Faster</option></select>
+      <label for="rdVoice">Voice</label>
+      <select id="rdVoice"><option value="">Default voice</option></select>
+    </span>
+    <div class="opt"><input type="checkbox" id="rdAuto"><label for="rdAuto">Read each new screen and message automatically</label></div>
+    </details>
+    <p class="muted" id="rdNote">Turn your volume up. Press Escape to stop reading. If you already use a screen reader, you do not need this.</p>
+  </div>
+</div>
+<div class="rd-pill" id="rdPill" role="region" aria-label="Reading controls" hidden><span id="rdPillText">Reading…</span><button type="button" id="rdPill2">Pause</button><button type="button" id="rdPill3">Stop</button></div>
+
 <main id="content" tabindex="-1">
 <div class="wrap">
 
@@ -130,7 +162,7 @@ footer{border-top:1px solid var(--line);padding:20px 0 40px;color:var(--ink2);fo
     <a class="btn pri" href="#sign-up">Create a free account</a>
     <a class="btn" href="#home">I already have an account</a>
   </div>
-  <button type="button" id="langBtn"><span lang="ar">العربية</span><span class="sr"> (Arabic)</span></button>
+  <button type="button" id="langBtn" data-speak="Arabic, button"><span lang="ar">العربية</span><span class="sr"> (Arabic)</span></button>
 </section>
 
 <!-- 02 Sign up -->
@@ -140,7 +172,7 @@ footer{border-top:1px solid var(--line);padding:20px 0 40px;color:var(--ink2);fo
   <h1 id="h-sign-up" tabindex="-1">Create your account</h1>
   <p><strong>Step 1 of 3: About you.</strong> Next: parent approval.</p>
   <button type="button" id="googleBtn">Continue with Google</button>
-  <p class="muted">or fill in the form. Fields marked with <span class="req" aria-hidden="true">*</span> are required.</p>
+  <p class="muted">or fill in the form. Fields marked with a star <span class="req" aria-hidden="true">*</span> are required.</p>
   <div id="signupErrors" class="alert bad" tabindex="-1" hidden></div>
   <form id="signupForm" novalidate>
     <div class="field">
@@ -462,6 +494,7 @@ footer{border-top:1px solid var(--line);padding:20px 0 40px;color:var(--ink2);fo
       <li>"Skip to main content" is the first link on every screen. "All screens" lists every screen.</li>
       <li>The app keeps your progress while this tab is open. Reload the page to start again from the beginning.</li>
       <li>All names, scores, mentors and prices are sample data. No message is sent and no payment is taken.</li>
+      <li>No screen reader? Use "Read this screen aloud" under the main navigation. It reads the screen item by item and highlights each item. Tick "Read each new screen and message automatically" to hear every screen as you move through the app.</li>
     </ul>
   </div>
   <form id="taskForm">
@@ -497,6 +530,7 @@ footer{border-top:1px solid var(--line);padding:20px 0 40px;color:var(--ink2);fo
     <li>Radio buttons and checkboxes are grouped with their question; tabs, dialogs and the question list follow the standard keyboard patterns (arrow keys in tabs, Escape closes a dialog).</li>
     <li>Fit and requirement statuses are written in words (Strong fit, Met, Close, Not met), never shown by colour alone.</li>
     <li>Colours from the Masari design system (frame 15) meet WCAG AA contrast in light and dark mode; text reflows at 320 px width and 400% zoom; targets are at least 44 px tall.</li>
+    <li>A built-in "Read this screen aloud" control uses the browser's own voice for people without a screen reader: it reads headings, text, buttons, links and form fields with their state (for example "Thanaweya Amma, radio button, selected"), highlights what it is reading, and can pause, stop, change speed and voice, and read every new screen and message automatically.</li>
     <li>Short messages (request sent, plan shared) are announced by a status region; the "Plan shared" message stays until you dismiss it and has Undo.</li>
   </ul>
   <h2>Design system (frame 15)</h2>
@@ -609,7 +643,7 @@ function show(){
   $$('nav.main a').forEach(a=>a.dataset.tab===tab?a.setAttribute('aria-current','page'):a.removeAttribute('aria-current'));
   const h=sec.querySelector('h1');document.title=h.textContent.replace(/\s+/g,' ').trim()+' – Masari text version';
   render(r);
-  if(!first){h.focus();window.scrollTo(0,0)}
+  if(!first){h.focus();window.scrollTo(0,0);if(typeof rdAfterRoute==='function')rdAfterRoute()}
   first=false;
 }
 window.addEventListener('hashchange',show);
@@ -825,6 +859,94 @@ $('#taskForm').addEventListener('submit',e=>{e.preventDefault();
   $('#reportArea').value=lines.join('\n');$('#reportOut').hidden=false;$('#reportHead').focus()});
 $('#copyReport').addEventListener('click',async()=>{try{await navigator.clipboard.writeText($('#reportArea').value);$('#copyStatus').textContent='Report copied.'}catch(e){$('#reportArea').select();$('#copyStatus').textContent='Copy was blocked. The text is selected: press Control C (or Command C) to copy it.'}});
 $('#clearTasks').addEventListener('click',()=>{store={};saveStore();tasksBuilt=false;renderTasks();$('#reportOut').hidden=true;say('All answers cleared.')});
+
+/* ---------- read aloud ---------- */
+const R={on:false,paused:false,list:[],i:0,token:0,el:null,voices:[]};
+const synth=window.speechSynthesis;
+let rdPrefs={rate:'1',voice:'',auto:false};try{Object.assign(rdPrefs,JSON.parse(localStorage.getItem('masariReader')||'{}'))}catch(e){}
+const rdSave=()=>{try{localStorage.setItem('masariReader',JSON.stringify(rdPrefs))}catch(e){}};
+const BLOCK=new Set(['DIV','SECTION','ARTICLE','UL','OL','DL','FORM','FIELDSET','TABLE','DETAILS','P','LI','DT','DD','H1','H2','H3','H4','LEGEND','NAV','HEADER','FOOTER','MAIN','DIALOG','CAPTION','INPUT','SELECT','TEXTAREA','PROGRESS','BUTTON','A','SUMMARY','LABEL']);
+const vis=el=>el.checkVisibility?el.checkVisibility():!!(el.offsetParent||el.getClientRects().length);
+const clean=t=>t.replace(/\s+/g,' ').replace(/ · /g,', ').replace(/·/g,',').replace(/&/g,' and ').replace(/[●○✓✕]/g,'').replace(/\bEGP\b/g,'Egyptian pounds').replace(/ \/ /g,' ').replace(/(\s*•\s*)+/g,', hidden digits, ').replace(/\(\s*\.\s*/g,'(').replace(/:\s*\./g,':').replace(/\.\s*\./g,'.').replace(/\s+([.,])/g,'$1').replace(/^[.,\s]+/,'').replace(/,\s*\./g,'.').replace(/\.,/g,',').trim();
+function inl(el){let t='';for(const n of el.childNodes){if(n.nodeType===3)t+=n.nodeValue;else if(n.nodeType===1){if(n.getAttribute('aria-hidden')==='true'||!vis(n)&&!n.classList.contains('sr'))continue;
+  const blk=!n.classList.contains('sr')&&getComputedStyle(n).display!=='inline';if(blk)t+='. ';if(n.dataset.speak)t+=' '+n.dataset.speak+' ';else if(n.tagName==='A')t+=' '+inl(n)+', link, ';else if(n.tagName==='BUTTON')t+=' '+btnName(n)+' ';else t+=inl(n);if(blk)t+='. '}}return t}
+function labelOf(c){const l=c.id&&document.querySelector(`label[for="${c.id}"]`);return clean(l?inl(l):(c.getAttribute('aria-label')||''))}
+function btnName(b){if(b.dataset.speak)return b.dataset.speak;let t=clean(inl(b));
+  if(b.getAttribute('role')==='tab')return t+', tab'+(b.getAttribute('aria-selected')==='true'?', selected':'');
+  t+=', button';if(b.hasAttribute('aria-pressed'))t+=b.getAttribute('aria-pressed')==='true'?', pressed':', not pressed';
+  if(b.hasAttribute('aria-expanded'))t+=b.getAttribute('aria-expanded')==='true'?', expanded':', collapsed';if(b.disabled)t+=', unavailable';return t}
+function ctl(c){const L=labelOf(c),req=c.required?', required':'';
+  if(c.type==='radio'){const g=[...document.getElementsByName(c.name)].filter(vis);return`${L}, radio button, ${c.checked?'selected':'not selected'}, ${g.indexOf(c)+1} of ${g.length}`}
+  if(c.type==='checkbox')return`${L}, checkbox, ${c.checked?'checked':'not checked'}`;
+  if(c.tagName==='SELECT')return`${L}, menu, ${c.selectedOptions[0]?.text||''}`;
+  if(c.tagName==='PROGRESS')return`${L||'Progress'}, ${Math.round(c.value/c.max*100)} percent`;
+  const kind=c.type==='search'?'search field':c.type==='date'?'date field':c.tagName==='TEXTAREA'?'text area':'text field';
+  const v=c.value?(c.type==='date'?new Date(c.value+'T00:00').toLocaleDateString('en-GB',{day:'numeric',month:'long',year:'numeric'}):c.value):'empty';
+  return`${L}, ${kind}${req}, ${v}${c.getAttribute('aria-invalid')==='true'?', invalid':''}`}
+function collect(root){const out=[];const push=(el,t)=>{t=clean(t);if(t&&t.replace(/[,.\s]/g,''))out.push({el,t})};
+  (function v(el){if(el.nodeType!==1||el.getAttribute('aria-hidden')==='true'||['SCRIPT','STYLE','DATALIST','TEMPLATE'].includes(el.tagName))return;
+    if(!vis(el)&&!el.classList.contains('sr'))return;
+    const tg=el.tagName;
+    if(el.dataset.speak)return push(el,el.dataset.speak);
+    if(el.classList.contains('frame'))return;
+    if(tg==='DL'){el.querySelectorAll('dt').forEach(dt=>{let t=inl(dt),n=dt.nextElementSibling;const ds=[];while(n&&n.tagName==='DD'){ds.push(inl(n));n=n.nextElementSibling}push(dt.parentElement.tagName==='DIV'?dt.parentElement:dt,t+': '+ds.join(', '))});return}
+    if(/^H[1-4]$/.test(tg))return push(el,inl(el)+(tg==='H1'?'.':', heading.'));
+    if(tg==='A')return push(el,inl(el)+', link');
+    if(tg==='BUTTON')return push(el,btnName(el));
+    if(['INPUT','SELECT','TEXTAREA','PROGRESS'].includes(tg))return push(el,ctl(el));
+    if(tg==='LABEL'&&el.htmlFor)return;
+    if(tg==='SUMMARY')return push(el,inl(el)+', '+(el.parentElement.open?'expanded':'collapsed'));
+    if(tg==='TABLE'){const cap=el.querySelector('caption');if(cap)push(cap,'Table: '+inl(cap));const hd=[...el.querySelectorAll('thead th')].map(th=>clean(th.textContent));
+      el.querySelectorAll('tbody tr').forEach(tr=>push(tr,[...tr.cells].map((c,i)=>(i&&hd[i]?hd[i]+': ':'')+inl(c)).join('. ')));return}
+    if([...el.children].some(c=>BLOCK.has(c.tagName))){for(const n of el.childNodes){if(n.nodeType===3)push(el,n.nodeValue);else v(n)}return}
+    push(el,inl(el))})(root);
+  return out}
+function hl(el){if(R.el)R.el.classList.remove('reading');R.el=el;if(el&&el.isConnected){el.classList.add('reading');el.scrollIntoView({block:'nearest',behavior:matchMedia('(prefers-reduced-motion: reduce)').matches?'auto':'smooth'})}}
+function voice(){return R.voices.find(v=>v.name===rdPrefs.voice)||null}
+function speakAt(){const tok=++R.token;if(R.i>=R.list.length)return rdStop(true);
+  const c=R.list[R.i];hl(c.el);const u=new SpeechSynthesisUtterance(c.t);u.lang='en-GB';const vv=voice();if(vv){u.voice=vv;u.lang=vv.lang}u.rate=+rdPrefs.rate;
+  u.onend=()=>{if(tok!==R.token||R.paused)return;R.i++;speakAt()};u.onerror=e=>{if(tok!==R.token||e.error==='interrupted'||e.error==='canceled')return;R.i++;speakAt()};
+  synth.cancel();synth.speak(u);rdUI()}
+function rdStart(list){if(!synth)return;R.list=list;R.i=0;R.on=true;R.paused=false;speakAt()}
+function rdStop(done){R.token++;if(synth)synth.cancel();R.on=false;R.paused=false;hl(null);rdUI();if(done===true)$('#rdPlay').focus({preventScroll:true})}
+function rdPause(){if(!R.on)return;if(R.paused){R.paused=false;speakAt()}else{R.paused=true;R.token++;synth.cancel();rdUI()}}
+function rdUI(){const on=R.on;$('#rdPill').hidden=!on;
+  const pl=R.paused?'Resume':'Pause';$('#rdPill2').textContent=pl;
+  $('#rdPillText').textContent=R.paused?'Paused':`Reading ${Math.min(R.i+1,R.list.length)} of ${R.list.length}`;
+  $('#rdPlay').lastChild.textContent=on?' Read from the start':' Read this screen aloud'}
+function screenList(){const d=$('dialog[open]');if(d)return collect(d);const sec=$('section[data-route]:not([hidden])');
+  return collect(sec)}
+function readScreen(){const l=screenList();if(R.pending){l.unshift({el:null,t:R.pending});R.pending=''}rdStart(l)}
+function readMsg(t,src){if(!rdPrefs.auto||!synth||!t.trim())return;
+  if(Date.now()-(R.routeAt||0)<500){if(src==='announcer')R.pending=clean(t);return}
+  rdStart([{el:null,t:clean(t)}])}
+if(!synth||!window.SpeechSynthesisUtterance){$('.reader .wrap').innerHTML='<p class="muted" style="margin:0">Your browser cannot read aloud. Turn on your device\'s screen reader instead (VoiceOver, Narrator or TalkBack).</p>'}
+else{
+  const loadV=()=>{R.voices=synth.getVoices().filter(v=>/^en/i.test(v.lang));
+    const rank=v=>(/natural|neural|online|google|samantha|daniel|aria|jenny|libby|sonia/i.test(v.name)?0:1)+(v.localService?0:0);
+    R.voices.sort((a,b)=>rank(a)-rank(b)||a.name.localeCompare(b.name));
+    if(!rdPrefs.voice&&R.voices[0])rdPrefs.voice=R.voices[0].name;
+    $('#rdVoice').innerHTML='<option value="">Default voice</option>'+R.voices.map(v=>`<option ${v.name===rdPrefs.voice?'selected':''}>${esc(v.name)}</option>`).join('');
+    $('#rdVoice').parentElement.querySelectorAll('[for=rdVoice],#rdVoice').forEach(x=>x.hidden=R.voices.length<2)};
+  loadV();synth.addEventListener?.('voiceschanged',loadV);
+  $('#rdRate').value=rdPrefs.rate;$('#rdAuto').checked=!!rdPrefs.auto;
+  $('#rdPlay').addEventListener('click',readScreen);
+  $('#rdPill2').addEventListener('click',rdPause);
+  $('#rdPill3').addEventListener('click',()=>{rdStop();$('#rdPlay').focus()});
+  $('#rdRate').addEventListener('change',e=>{rdPrefs.rate=e.target.value;rdSave();if(R.on&&!R.paused)speakAt()});
+  $('#rdVoice').addEventListener('change',e=>{rdPrefs.voice=e.target.value;rdSave();if(R.on&&!R.paused)speakAt()});
+  $('#rdAuto').addEventListener('change',e=>{rdPrefs.auto=e.target.checked;rdSave();if(e.target.checked)readMsg('Automatic reading is on. Each new screen will be read aloud.');else rdStop()});
+  document.addEventListener('keydown',e=>{if(e.key==='Escape'&&R.on&&!$('dialog[open]'))rdStop()});
+  window.addEventListener('pagehide',()=>synth.cancel());
+  const seen=new WeakMap();
+  new MutationObserver(ms=>{for(const m of ms){const el=(m.target.nodeType===1?m.target:m.target.parentElement)?.closest('[role=status],[aria-live],#signupErrors,#bookStatus,#qError');
+    if(!el||el.closest('.reader'))continue;const t=el.id==='toast'?$('#toastText').textContent+(el.hidden?'':($('#undoBtn').hidden?'':' Undo button available.')):(el.innerText||el.textContent).replace(/\n+/g,'. ');
+    if(seen.get(el)===t)continue;seen.set(el,t);if(el.hidden)continue;if(vis(el)||el.classList.contains('sr'))readMsg(t,el.id)}})
+   .observe(document.body,{subtree:true,childList:true,characterData:true,attributes:true,attributeFilter:['hidden']});
+  ['bookDlg','shareDlg'].forEach(id=>{const d=$('#'+id);new MutationObserver(()=>{if(d.open&&rdPrefs.auto)setTimeout(()=>rdStart(collect(d)),80);else if(!d.open&&R.on&&R.el&&d.contains(R.el))rdStop()}).observe(d,{attributes:true,attributeFilter:['open']})});
+}
+function rdAfterRoute(){if(!synth)return;rdStop();R.routeAt=Date.now();if(rdPrefs.auto)setTimeout(readScreen,200)}
+window.masariReader={collect,screenList,R};
 
 show();
 }

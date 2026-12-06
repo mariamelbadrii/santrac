@@ -30,6 +30,7 @@ We used an AI agent (Claude Code). It read the text and layer names of every fra
 - Radio buttons and checkboxes are grouped with their question; tabs use arrow keys; dialogs close with Escape and return focus.
 - Fit (Strong, Good, Possible) and requirement statuses (Met, Close, Not met) are written in words, never colour alone.
 - Masari design-system colours meet WCAG AA contrast in light and dark mode; targets are at least 44 px tall.
+- A built-in **"Read this screen aloud"** button speaks the screen with the browser's own voice, for people without a screen reader. It reads headings, text, buttons, links and form fields with their state (for example "Thanaweya Amma, radio button, selected, 1 of 4"), highlights each item as it reads, and has Pause, Resume, Stop (or Escape), speed and voice choices, and an option to read every new screen, dialog and message automatically.
 - Short messages are announced by a status region; the "Plan shared with Mom" message stays until dismissed and has Undo.
 
 # 4. Evaluation by Omaima
