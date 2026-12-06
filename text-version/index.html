@@ -1,0 +1,833 @@
+<!DOCTYPE html>
+<html lang="en" dir="ltr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Masari text version</title>
+<meta name="description" content="Masari: an accessible, text-only version of the Phase III Figma prototype.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700&display=swap" rel="stylesheet">
+<style>
+/* VOICE: calm, plain and exact, like a well-set student handbook; nothing decorative competes with the words.
+   IDEA: the Masari phone app read aloud: one screen at a time, every screen a page with a real h1.
+   PICTURE: the working app itself is the picture, a single calm column under a Masari purple band.
+   COLOUR and TYPE: Masari design-system colours (Primary #5B3CC4, Ink #1C1A29, status green/amber/red) and Inter, 4 sizes.
+   LAYOUT: one 720px column; skip link, header, main navigation, the current screen, footer. Works at 320px and 400% zoom. */
+:root{color-scheme:light dark;
+--bg:light-dark(#ffffff,#14121c);--panel:light-dark(#f5f3fc,#1f1c2b);--ink:light-dark(#1c1a29,#eeecf6);--ink2:light-dark(#4f4b63,#c9c5da);
+--line:light-dark(#8c86a8,#8f89ab);--pri:light-dark(#5b3cc4,#c3b5ff);--on-pri:light-dark(#ffffff,#14121c);--band:#3d2a8c;
+--ok:light-dark(#1e7b4a,#7fd8a6);--warn:light-dark(#8a5a00,#f2c46b);--err:light-dark(#b3261e,#ff9b94);--focus:light-dark(#1f6feb,#8ab8ff)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html{scroll-padding-top:16px}
+body{margin:0;background:var(--bg);color:var(--ink);font:17px/1.6 Inter,"Segoe UI",Roboto,Arial,sans-serif;overflow-x:clip}
+a{color:var(--pri);text-underline-offset:3px}
+:focus-visible{outline:3px solid var(--focus);outline-offset:2px}
+.skip{position:absolute;left:8px;top:-100px;background:#fff;color:#1c1a29;padding:12px 16px;z-index:10;border-radius:8px}
+.skip:focus{top:8px}
+.sr{position:absolute!important;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
+.wrap{max-width:720px;margin:0 auto;padding:0 max(4vw,16px)}
+header.top{background:var(--band);color:#fff}
+header.top .wrap{display:flex;flex-wrap:wrap;gap:8px 20px;align-items:center;justify-content:space-between;padding-block:14px}
+.brand{font-weight:700;font-size:21px;color:#fff;text-decoration:none}
+.brand span{display:block;font-weight:400;font-size:14px;opacity:.95}
+.util{display:flex;flex-wrap:wrap;gap:4px 16px;margin:0;padding:0;list-style:none}
+.util a{color:#fff;display:inline-block;padding:10px 0;font-weight:600}
+nav.main{background:var(--panel);border-bottom:1px solid var(--line)}
+nav.main ul{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:6px;margin:0 auto;padding:8px max(4vw,16px);max-width:720px;list-style:none}
+nav.main a{display:block;text-align:center;padding:10px 4px;border-radius:999px;color:var(--ink);text-decoration:none;font-weight:600;min-height:44px}
+nav.main a[aria-current=page]{background:var(--pri);color:var(--on-pri);font-weight:700}
+main{padding-block:24px 48px}
+h1{font-size:30px;line-height:1.15;margin:4px 0 8px;text-wrap:balance}
+h2{font-size:21px;line-height:1.25;margin:28px 0 8px}
+h3{font-size:18px;margin:0 0 4px}
+.frame{font-size:14px;color:var(--ink2);margin:0}
+.lead{font-size:19px}
+.muted{color:var(--ink2);font-size:15px}
+.card{border:1px solid var(--line);border-radius:14px;padding:16px;margin:12px 0;background:var(--bg)}
+.panel{background:var(--panel);border-radius:14px;padding:16px;margin:16px 0}
+ul.plain,ol.plain{list-style:none;padding:0;margin:0}
+.btns{display:flex;flex-wrap:wrap;gap:10px;margin:20px 0}
+button,.btn{font:inherit;font-weight:600;min-height:48px;padding:10px 20px;border-radius:12px;border:2px solid var(--pri);background:var(--bg);color:var(--pri);cursor:pointer;text-decoration:none;display:inline-flex;align-items:center;justify-content:center;gap:8px}
+button.pri,.btn.pri{background:var(--pri);color:var(--on-pri)}
+button.link{border:0;background:none;padding:10px 0;min-height:44px;text-decoration:underline;text-underline-offset:3px}
+button:disabled{opacity:.55;cursor:not-allowed}
+label,legend{font-weight:600;display:block}
+fieldset{border:1px solid var(--line);border-radius:14px;padding:12px 16px;margin:16px 0}
+legend{padding:0 6px}
+.field{margin:16px 0}
+input[type=text],input[type=tel],input[type=date],input[type=search],select,textarea{font:inherit;font-size:17px;width:100%;min-height:48px;padding:10px 12px;border:2px solid var(--line);border-radius:10px;background:var(--bg);color:var(--ink);margin-top:4px}
+textarea{min-height:96px}
+.opt{display:flex;gap:12px;align-items:flex-start;padding:10px 4px;min-height:44px}
+.opt input{width:22px;height:22px;margin:3px 0 0;flex:none;accent-color:var(--pri)}
+.opt label{font-weight:600}.opt .muted{display:block;font-weight:400}
+.hint{color:var(--ink2);font-size:15px;margin:4px 0 0}
+.error{color:var(--err);font-size:15px;font-weight:600;margin:4px 0 0}
+[aria-invalid=true]{border-color:var(--err)!important}
+.req{color:var(--err)}
+.alert{border-left:6px solid var(--warn);background:var(--panel);padding:12px 16px;border-radius:8px;margin:16px 0}
+.alert.ok{border-color:var(--ok)}.alert.bad{border-color:var(--err)}
+.fit{font-weight:700;white-space:nowrap}
+.fit .dots{letter-spacing:1px;color:var(--pri)}
+.met{color:var(--ok);font-weight:700}.close{color:var(--warn);font-weight:700}.notmet{color:var(--err);font-weight:700}
+dl.stats{display:grid;grid-template-columns:repeat(auto-fit,minmax(140px,1fr));gap:10px;margin:12px 0}
+dl.stats div{background:var(--panel);border-radius:12px;padding:10px 14px}
+dl.stats dt{font-size:15px;color:var(--ink2)}dl.stats dd{margin:0;font-weight:700;font-size:19px}
+[role=tablist]{display:flex;flex-wrap:wrap;gap:4px;border-bottom:1px solid var(--line);margin-top:20px}
+[role=tab]{border:0;border-bottom:3px solid transparent;border-radius:0;color:var(--ink2);background:none;padding:10px 12px}
+[role=tab][aria-selected=true]{color:var(--pri);border-bottom-color:var(--pri);font-weight:700}
+table{border-collapse:collapse;width:100%;margin:8px 0}
+th,td{text-align:left;padding:8px 6px;border-bottom:1px solid var(--line);vertical-align:top}
+caption{text-align:left;font-weight:700;font-size:18px;padding:6px 0}
+details{border:1px solid var(--line);border-radius:12px;margin:8px 0}
+summary{cursor:pointer;padding:12px 16px;font-weight:600;min-height:44px}
+details>div{padding:0 16px 12px}
+dialog{border:0;border-radius:16px;padding:20px;max-width:min(520px,92vw);background:var(--bg);color:var(--ink)}
+dialog::backdrop{background:rgba(10,8,20,.6)}
+.toast{position:fixed;left:50%;bottom:16px;transform:translateX(-50%);width:min(520px,92vw);background:#1c1a29;color:#fff;border-radius:14px;padding:10px 16px;display:flex;flex-wrap:wrap;gap:8px;align-items:center;justify-content:space-between;z-index:5}
+.toast button{border-color:#fff;color:#fff;background:transparent;min-height:44px;padding:6px 14px}
+.toast[hidden]{display:none}
+footer{border-top:1px solid var(--line);padding:20px 0 40px;color:var(--ink2);font-size:15px}
+.tasknum{color:var(--pri);font-weight:700}
+@media (max-width:600px){h1{font-size:26px}body{font-size:16px}}
+@media (prefers-reduced-motion:no-preference){progress{transition:all .3s}}
+@media (forced-colors:active){nav.main a[aria-current=page]{border:2px solid CanvasText}.toast{border:2px solid CanvasText}}
+</style>
+</head>
+<body>
+<a class="skip" href="#content">Skip to main content</a>
+
+<header class="top">
+  <div class="wrap">
+    <a class="brand" href="#welcome">Masari<span>Your path. Your choice. · Text version</span></a>
+    <ul class="util" aria-label="Help for this text version">
+      <li><a href="#screens">All screens</a></li>
+      <li><a href="#tasks">Task sheet for the evaluator</a></li>
+      <li><a href="#about">About this version</a></li>
+    </ul>
+  </div>
+</header>
+
+<nav class="main" aria-label="Main navigation">
+  <ul>
+    <li><a href="#home" data-tab="home">Home</a></li>
+    <li><a href="#reality-check" data-tab="explore">Explore</a></li>
+    <li><a href="#compass" data-tab="compass" id="navCompass">Compass</a></li>
+    <li><a href="#my-plan" data-tab="plan">My Plan</a></li>
+  </ul>
+</nav>
+
+<main id="content" tabindex="-1">
+<div class="wrap">
+
+<!-- 01 Welcome -->
+<section id="s-welcome" data-route="welcome" data-tab="" aria-labelledby="h-welcome">
+  <p class="frame">Screen 01 of the Figma prototype</p>
+  <h1 id="h-welcome" tabindex="-1">Find a future that feels like you</h1>
+  <p class="lead">Not sure which major to choose? Masari helps Egyptian students discover majors that match their interests, strengths, situation and the real job market.</p>
+  <p><strong>Free Fit Assessment · about 10 minutes</strong> (25 questions).</p>
+  <div class="btns">
+    <a class="btn pri" href="#sign-up">Create a free account</a>
+    <a class="btn" href="#home">I already have an account</a>
+  </div>
+  <button type="button" id="langBtn"><span lang="ar">العربية</span><span class="sr"> (Arabic)</span></button>
+</section>
+
+<!-- 02 Sign up -->
+<section id="s-sign-up" data-route="sign-up" data-tab="" aria-labelledby="h-sign-up" hidden>
+  <p class="frame">Screen 02 of the Figma prototype</p>
+  <a href="#welcome">Back to Welcome</a>
+  <h1 id="h-sign-up" tabindex="-1">Create your account</h1>
+  <p><strong>Step 1 of 3: About you.</strong> Next: parent approval.</p>
+  <button type="button" id="googleBtn">Continue with Google</button>
+  <p class="muted">or fill in the form. Fields marked with <span class="req" aria-hidden="true">*</span> are required.</p>
+  <div id="signupErrors" class="alert bad" tabindex="-1" hidden></div>
+  <form id="signupForm" novalidate>
+    <div class="field">
+      <label for="fullName">Full name <span class="req" aria-hidden="true">*</span></label>
+      <input type="text" id="fullName" autocomplete="name" required aria-describedby="fullNameErr">
+      <p class="error" id="fullNameErr" hidden></p>
+    </div>
+    <div class="field">
+      <label for="mobile">Mobile number <span class="req" aria-hidden="true">*</span></label>
+      <input type="tel" id="mobile" autocomplete="tel" inputmode="tel" required aria-describedby="mobileHint mobileErr">
+      <p class="hint" id="mobileHint">Enter all 11 digits, for example 0100 123 4567.</p>
+      <p class="error" id="mobileErr" hidden></p>
+    </div>
+    <div class="field">
+      <label for="dob">Date of birth <span class="req" aria-hidden="true">*</span></label>
+      <input type="date" id="dob" autocomplete="bday" required aria-describedby="dobHint dobErr">
+      <p class="hint" id="dobHint">If you are under 18, we ask a parent to approve.</p>
+      <p class="error" id="dobErr" hidden></p>
+    </div>
+    <fieldset>
+      <legend>School system <span class="req" aria-hidden="true">*</span><span class="sr"> (required)</span></legend>
+      <div class="opt"><input type="radio" name="school" id="sc1" value="Thanaweya Amma" checked><label for="sc1">Thanaweya Amma</label></div>
+      <div class="opt"><input type="radio" name="school" id="sc2" value="Baccalaureate"><label for="sc2">Baccalaureate</label></div>
+      <div class="opt"><input type="radio" name="school" id="sc3" value="IGCSE"><label for="sc3">IGCSE</label></div>
+      <div class="opt"><input type="radio" name="school" id="sc4" value="American diploma"><label for="sc4">American diploma</label></div>
+    </fieldset>
+    <div class="btns"><a class="btn" href="#welcome">Back</a><button type="submit" class="pri">Continue</button></div>
+  </form>
+</section>
+
+<!-- 03 Parent approval -->
+<section id="s-parent-approval" data-route="parent-approval" data-tab="" aria-labelledby="h-parent" hidden>
+  <p class="frame">Screen 03 of the Figma prototype</p>
+  <a href="#sign-up">Back to Create your account</a>
+  <h1 id="h-parent" tabindex="-1">Ask a parent to approve</h1>
+  <p><strong>Step 2 of 3: Parent approval.</strong> Next: start Compass.</p>
+  <p>You are under 18, so a parent or guardian approves your account. They see your name only, not your answers.</p>
+  <form id="parentForm" novalidate>
+    <div class="field">
+      <label for="pMobile">Parent's mobile number <span class="req" aria-hidden="true">*</span></label>
+      <input type="tel" id="pMobile" autocomplete="tel" inputmode="tel" required aria-describedby="pMobileHint pMobileErr">
+      <p class="hint" id="pMobileHint">11 digits, for example 0122 456 7890.</p>
+      <p class="error" id="pMobileErr" hidden></p>
+    </div>
+    <div class="field">
+      <label for="relation">Relationship <span class="req" aria-hidden="true">*</span></label>
+      <select id="relation" required>
+        <option>Mother</option><option>Father</option><option>Guardian</option><option>Other relative</option>
+      </select>
+    </div>
+    <div class="panel">
+      <h2 style="margin-top:0">What your parent will see</h2>
+      <ul>
+        <li>Your name and that you joined Masari</li>
+        <li>A link to approve or decline</li>
+        <li>Nothing from your answers or results</li>
+      </ul>
+    </div>
+    <div class="btns"><button type="submit" class="pri">Send request</button></div>
+  </form>
+  <div id="parentStatus" role="status"></div>
+  <div class="btns" id="parentNext" hidden>
+    <a class="btn pri" href="#compass">Start Compass while you wait</a>
+    <button type="button" id="changeNumber">Change number</button>
+  </div>
+</section>
+
+<!-- 04 Home -->
+<section id="s-home" data-route="home" data-tab="home" aria-labelledby="h-home" hidden>
+  <p class="frame">Screen 04 of the Figma prototype</p>
+  <h1 id="h-home" tabindex="-1"><span id="greet">Good morning</span>, <span class="js-name">Nour</span></h1>
+  <p class="muted"><span class="js-school">Thanaweya Amma</span> · Grade 12 · Cairo</p>
+  <div id="homeStatus" role="status"></div>
+  <p><a href="#help">Help</a> · <a href="#home" id="notifLink">Notifications, 1 new</a></p>
+  <div id="notifPanel" class="alert" hidden><p><strong>Notification:</strong> Tansik registration closes 20 Aug. <a href="#requirements">Check requirements</a></p></div>
+  <div class="card">
+    <h2 style="margin-top:0">Masari Compass</h2>
+    <p id="homeCompassText">12 of 25 questions answered · about 6 minutes left</p>
+    <a class="btn pri" href="#compass" id="homeCompassBtn">Continue Compass</a>
+  </div>
+  <h2>Your journey</h2>
+  <ol>
+    <li><strong>Assess:</strong> <span id="j1">In progress</span></li>
+    <li><strong>Explore:</strong> <span id="j2">Next</span></li>
+    <li><strong>Plan A, B, C:</strong> <span id="j3">Not started</span></li>
+  </ol>
+  <h2>Quick actions</h2>
+  <ul>
+    <li><a href="#requirements">Requirements</a></li>
+    <li><a href="#talk-to-a-student">Talk to a Student</a></li>
+    <li><a href="#reality-check">Reality Check</a></li>
+  </ul>
+  <h2>Saved majors</h2>
+  <ul class="plain" id="savedList"></ul>
+</section>
+
+<!-- 05 Compass question -->
+<section id="s-compass" data-route="compass" data-tab="compass" aria-labelledby="h-compass" hidden>
+  <p class="frame">Screen 05 of the Figma prototype</p>
+  <h1 id="h-compass" tabindex="-1">Masari Compass</h1>
+  <p><strong id="qProgressText">What you are good at · Question 12 of 25</strong></p>
+  <p><label for="qProgress" class="sr">Compass progress</label><progress id="qProgress" max="100" value="48"></progress> <span id="qPct">48%</span></p>
+  <p class="muted">Area 2 of 5. Area 1 (What you love) is done.</p>
+  <div id="qError" class="alert bad" tabindex="-1" hidden></div>
+  <form id="qForm" novalidate>
+    <fieldset aria-describedby="qHint">
+      <legend id="qText"></legend>
+      <p class="hint" id="qHint">Choose the one that sounds most like you. There are no wrong answers.</p>
+      <div id="qOpts"></div>
+    </fieldset>
+    <p class="muted">Your answers save automatically.</p>
+    <div class="btns">
+      <button type="button" id="qBack">Back</button>
+      <button type="submit" class="pri">Next question</button>
+      <button type="button" id="qSave" class="link">Save and exit</button>
+    </div>
+  </form>
+</section>
+
+<!-- 06 Context profile -->
+<section id="s-context" data-route="context" data-tab="compass" aria-labelledby="h-context" hidden>
+  <p class="frame">Screen 06 of the Figma prototype</p>
+  <a href="#compass">Back to Compass questions</a>
+  <h1 id="h-context" tabindex="-1">What you need</h1>
+  <p><strong>Optional · step 5 of 5</strong></p>
+  <div id="ctxNote" role="status"></div>
+  <p class="panel">Private by default. These answers change the order of suggestions, never your fit.</p>
+  <form id="ctxForm">
+    <fieldset>
+      <legend>Do you need a stable income soon after graduating?</legend>
+      <div class="opt"><input type="radio" name="income" id="in1" value="Yes"><label for="in1">Yes</label></div>
+      <div class="opt"><input type="radio" name="income" id="in2" value="Not sure"><label for="in2">Not sure</label></div>
+      <div class="opt"><input type="radio" name="income" id="in3" value="No"><label for="in3">No</label></div>
+      <div class="opt"><input type="radio" name="income" id="in4" value="Prefer not to say"><label for="in4">Prefer not to say</label></div>
+    </fieldset>
+    <fieldset aria-describedby="uniHint">
+      <legend>Which universities can your family afford?</legend>
+      <p class="hint" id="uniHint">Choose all that apply.</p>
+      <div class="opt"><input type="checkbox" id="u1" value="Public"><label for="u1">Public universities</label></div>
+      <div class="opt"><input type="checkbox" id="u2" value="Private"><label for="u2">Private universities</label></div>
+      <div class="opt"><input type="checkbox" id="u3" value="Abroad"><label for="u3">Universities abroad</label></div>
+      <div class="opt"><input type="checkbox" id="u4" value="Prefer not to say"><label for="u4">Prefer not to say</label></div>
+    </fieldset>
+    <div class="field">
+      <label for="city">Where would you like to study?</label>
+      <input type="text" id="city" list="cities" autocomplete="off" aria-describedby="cityHint">
+      <datalist id="cities"><option value="Cairo"><option value="Giza"><option value="Alexandria"><option value="Mansoura"><option value="Assiut"><option value="Tanta"><option value="Zagazig"></datalist>
+      <p class="hint" id="cityHint">Start typing a city; suggestions appear after 2 letters.</p>
+    </div>
+    <p class="muted">You can edit or delete these answers at any time.</p>
+    <div class="btns"><a class="btn" href="#loading" id="ctxSkip">Skip</a><button type="submit" class="pri">Save and see results</button></div>
+  </form>
+</section>
+
+<!-- 16 Loading -->
+<section id="s-loading" data-route="loading" data-tab="compass" aria-labelledby="h-loading" hidden>
+  <p class="frame">Screen 16 of the Figma prototype</p>
+  <h1 id="h-loading" tabindex="-1">Your Compass results</h1>
+  <div role="status" id="loadStatus"><p><strong>Finding majors that fit you.</strong> This usually takes about 5 seconds. Your answers are already saved.</p></div>
+  <p><label for="loadBar">Preparing results</label><progress id="loadBar" max="100" value="0"></progress></p>
+  <div class="btns"><a class="btn" href="#context" id="loadCancel">Cancel</a></div>
+</section>
+
+<!-- 07 Compass results -->
+<section id="s-results" data-route="results" data-tab="compass" aria-labelledby="h-results" hidden>
+  <p class="frame">Screen 07 of the Figma prototype</p>
+  <h1 id="h-results" tabindex="-1">Your Compass results</h1>
+  <p>Based on your 25 answers and your context.</p>
+  <h2>Compass summary</h2>
+  <dl class="stats">
+    <div><dt>What you love</dt><dd>High</dd></div>
+    <div><dt>What you are good at</dt><dd>High</dd></div>
+    <div><dt>What the world needs</dt><dd>Medium</dd></div>
+    <div><dt>What you can be paid for</dt><dd>Medium</dd></div>
+  </dl>
+  <h2>Your top majors</h2>
+  <details><summary>How fit works</summary><div><p>Fit comes from your interests and strengths. It is shown as three bands: <strong>Strong fit</strong> (3 of 3 dots), <strong>Good fit</strong> (2 of 3) and <strong>Possible fit</strong> (1 of 3). Your context (budget, city, income) only changes the order of the list, never the fit itself. Masari does not show percentages because they would look more exact than they are.</p></div></details>
+  <ol class="plain" id="resultsList"></ol>
+  <p class="alert">A starting point to explore, not a decision.</p>
+</section>
+
+<!-- 08 Reality Check -->
+<section id="s-reality-check" data-route="reality-check" data-tab="explore" aria-labelledby="h-rc" hidden>
+  <p class="frame">Screen 08 of the Figma prototype</p>
+  <a href="#results">Back to Your Compass results</a>
+  <h1 id="h-rc" tabindex="-1">Reality Check: <span id="rcName">Computer Science</span></h1>
+  <p><label for="rcPick">Show another major</label>
+    <select id="rcPick"><option value="cs">Computer Science</option><option value="nur">Nursing</option><option value="ba">Business Analytics</option></select></p>
+  <p id="rcFaculty"></p>
+  <p id="rcFit"></p>
+  <button type="button" id="saveMajor" aria-pressed="false">Save this major</button>
+  <dl class="stats" id="rcStats"></dl>
+  <div role="tablist" aria-label="Reality Check sections">
+    <button role="tab" id="t-over" aria-controls="p-over" aria-selected="false" tabindex="-1">Overview</button>
+    <button role="tab" id="t-study" aria-controls="p-study" aria-selected="true">Study</button>
+    <button role="tab" id="t-jobs" aria-controls="p-jobs" aria-selected="false" tabindex="-1">Jobs</button>
+    <button role="tab" id="t-req" aria-controls="p-req" aria-selected="false" tabindex="-1">Requirements</button>
+  </div>
+  <div role="tabpanel" id="p-over" aria-labelledby="t-over" tabindex="0" hidden></div>
+  <div role="tabpanel" id="p-study" aria-labelledby="t-study" tabindex="0"></div>
+  <div role="tabpanel" id="p-jobs" aria-labelledby="t-jobs" tabindex="0" hidden></div>
+  <div role="tabpanel" id="p-req" aria-labelledby="t-req" tabindex="0" hidden><p>Requirements depend on the university and your school system. <a href="#requirements">Open the Requirements checker</a>.</p></div>
+  <p class="muted">Sources: university guides and job postings · updated Aug 2026 (sample data).</p>
+  <div class="btns"><a class="btn" href="#talk-to-a-student">Talk to a Student</a><a class="btn pri" href="#requirements">Requirements</a></div>
+</section>
+
+<!-- 09 Requirements -->
+<section id="s-requirements" data-route="requirements" data-tab="explore" aria-labelledby="h-req" hidden>
+  <p class="frame">Screen 09 of the Figma prototype</p>
+  <a href="#reality-check">Back to Reality Check</a>
+  <h1 id="h-req" tabindex="-1">Requirements checker</h1>
+  <div class="field"><label for="reqMajor">Major</label>
+    <select id="reqMajor"><option value="cs">Computer Science</option><option value="nur">Nursing</option><option value="ba">Business Analytics</option></select></div>
+  <fieldset><legend>Your school system</legend>
+    <div class="opt"><input type="radio" name="path" id="pa1" value="Thanaweya Amma" checked><label for="pa1">Thanaweya Amma</label></div>
+    <div class="opt"><input type="radio" name="path" id="pa2" value="Baccalaureate"><label for="pa2">Baccalaureate</label></div>
+  </fieldset>
+  <div class="alert" role="note">
+    <p style="margin:0"><strong>Deadline:</strong> Tansik registration closes 20 Aug.</p>
+    <button type="button" class="link" id="remindBtn">Add a reminder to your calendar</button>
+    <p id="remindStatus" role="status" style="margin:0"></p>
+  </div>
+  <p class="muted">Each requirement shows one of three statuses, written in words: Met, Close or Not met. <span id="pathNote"></span></p>
+  <div id="reqTables"></div>
+</section>
+
+<!-- 10 Talk to a Student -->
+<section id="s-talk-to-a-student" data-route="talk-to-a-student" data-tab="explore" aria-labelledby="h-talk" hidden>
+  <p class="frame">Screen 10 of the Figma prototype (booking is screen 11)</p>
+  <a href="#reality-check">Back to Reality Check</a>
+  <h1 id="h-talk" tabindex="-1">Talk to a Student</h1>
+  <p>Verified university students.</p>
+  <div id="bookStatus" tabindex="-1"></div>
+  <div class="field" role="search">
+    <label for="mentorSearch">Search by major or university</label>
+    <input type="search" id="mentorSearch" value="Computer Science" aria-describedby="mentorCount">
+  </div>
+  <p id="mentorCount" role="status"></p>
+  <ul class="plain" id="mentorList"></ul>
+  <p><a href="#help">Something wrong? Report a mentor</a></p>
+</section>
+
+<!-- 12 My Plan -->
+<section id="s-my-plan" data-route="my-plan" data-tab="plan" aria-labelledby="h-plan" hidden>
+  <p class="frame">Screen 12 of the Figma prototype (sharing is screens 13 and 17)</p>
+  <h1 id="h-plan" tabindex="-1">My Plan</h1>
+  <button type="button" id="shareBtn" class="pri">Share</button>
+  <div class="toast" id="toast" role="status" hidden>
+    <span id="toastText"></span>
+    <span><button type="button" id="undoBtn">Undo</button> <button type="button" id="toastClose">Dismiss</button></span>
+  </div>
+  <p class="panel"><strong>It is okay to like many things.</strong> Keep three paths open and change them anytime.</p>
+  <div id="planStatus" class="sr" role="status"></div>
+  <ol class="plain" id="planList"></ol>
+</section>
+
+<!-- 14 Help -->
+<section id="s-help" data-route="help" data-tab="home" aria-labelledby="h-help" hidden>
+  <p class="frame">Screen 14 of the Figma prototype</p>
+  <a href="#home">Back to Home</a>
+  <h1 id="h-help" tabindex="-1">Help</h1>
+  <div class="field" role="search"><label for="helpSearch">Search help</label>
+    <input type="search" id="helpSearch" aria-describedby="helpHint helpCount"><p class="hint" id="helpHint">For example: privacy, prices.</p></div>
+  <p id="helpCount" role="status"></p>
+  <h2>Common questions</h2>
+  <div id="faq">
+    <details open><summary>How does Masari choose my majors?</summary><div><p>Your interests and strengths set the fit. Your context only changes the order. Every result shows why it was suggested.</p></div></details>
+    <details><summary>Who can see my answers?</summary><div><p>Only you. Your parent sees your name and, if you share it, your Plan A, B, C summary. Your answers and your context profile are private by default, and you can edit or delete them at any time.</p></div></details>
+    <details><summary>Why does a parent need to approve?</summary><div><p>Most Masari users are under 18. Egypt's Personal Data Protection Law asks for a parent's consent before we keep personal data about a minor, so a parent approves the account.</p></div></details>
+    <details><summary>Can I change my answers later?</summary><div><p>Yes. Open Compass and change any answer, or edit your "What you need" answers. Your results update each time.</p></div></details>
+    <details><summary>My parent did not get the request</summary><div><p>Check the number on the Parent approval screen. You can resend the request after 45 seconds or choose "Change number". You can still start the Compass while you wait.</p></div></details>
+    <details><summary>How much does Masari cost?</summary><div><p>The Fit Assessment is free. Talk to a Student chats are EGP 150 for 20 minutes, and asking a short question is free. Masari Plus is a proposed EGP 149 per month or EGP 799 per year. All prices are proposals for the pilot.</p></div></details>
+  </div>
+  <div class="btns"><button type="button" id="supportBtn">Chat with Masari support</button></div>
+  <p id="supportStatus" role="status"></p>
+  <details id="reportBox"><summary>Report a problem with the app</summary><div>
+    <form id="reportForm"><div class="field"><label for="reportText">What went wrong?</label><textarea id="reportText"></textarea></div>
+    <button type="submit" class="pri">Send report</button></form><p id="reportStatus" role="status"></p></div></details>
+</section>
+
+<!-- Screen index -->
+<section id="s-screens" data-route="screens" data-tab="" aria-labelledby="h-screens" hidden>
+  <h1 id="h-screens" tabindex="-1">All screens</h1>
+  <p>Every screen of the Figma prototype "Masari – Phase 3" and where to find it in this text version. Screens 11, 13 and 17 are a dialog or message on top of another screen, as in Figma. Screen 15 is the design system, summarised on the About page.</p>
+  <table>
+    <caption>Figma frames and their text pages</caption>
+    <thead><tr><th scope="col">Figma frame</th><th scope="col">Text page</th></tr></thead>
+    <tbody>
+      <tr><td>01 Welcome</td><td><a href="#welcome">Welcome</a></td></tr>
+      <tr><td>02 Sign up</td><td><a href="#sign-up">Create your account</a></td></tr>
+      <tr><td>03 Parent approval</td><td><a href="#parent-approval">Ask a parent to approve</a></td></tr>
+      <tr><td>04 Home</td><td><a href="#home">Home</a></td></tr>
+      <tr><td>05 Compass question</td><td><a href="#compass">Masari Compass</a></td></tr>
+      <tr><td>06 Context profile</td><td><a href="#context">What you need</a></td></tr>
+      <tr><td>16 Loading results</td><td><a href="#loading">Loading results</a> (moves on by itself)</td></tr>
+      <tr><td>07 Compass results</td><td><a href="#results">Your Compass results</a></td></tr>
+      <tr><td>08 Reality Check</td><td><a href="#reality-check">Reality Check</a></td></tr>
+      <tr><td>09 Requirements</td><td><a href="#requirements">Requirements checker</a></td></tr>
+      <tr><td>10 Talk to a Student</td><td><a href="#talk-to-a-student">Talk to a Student</a></td></tr>
+      <tr><td>11 Booking confirmation</td><td>Dialog: choose "Book 20 min" on <a href="#talk-to-a-student">Talk to a Student</a></td></tr>
+      <tr><td>12 My Plan</td><td><a href="#my-plan">My Plan</a></td></tr>
+      <tr><td>13 Share plan</td><td>Dialog: choose "Share" on <a href="#my-plan">My Plan</a></td></tr>
+      <tr><td>17 Plan shared</td><td>Message with Undo after sharing on <a href="#my-plan">My Plan</a></td></tr>
+      <tr><td>14 Help</td><td><a href="#help">Help</a></td></tr>
+      <tr><td>15 Design system</td><td><a href="#about">About this version</a></td></tr>
+    </tbody>
+  </table>
+</section>
+
+<!-- Evaluator task sheet -->
+<section id="s-tasks" data-route="tasks" data-tab="" aria-labelledby="h-tasks" hidden>
+  <h1 id="h-tasks" tabindex="-1">Task sheet for the evaluator</h1>
+  <p>Thank you, Omaima, for evaluating Masari. This sheet lists 9 tasks. For each one, follow the steps in the app, then come back here and record what happened. Your notes save in this browser as you type. At the end, choose "Create my report" and copy the text.</p>
+  <div class="panel">
+    <h2 style="margin-top:0">How to use the app</h2>
+    <ul>
+      <li>Every screen has one main heading (level 1). After you follow a link, the cursor moves to that heading and the screen name is read out.</li>
+      <li>The Main navigation landmark has 4 links: Home, Explore, Compass and My Plan. The current one is marked "current page".</li>
+      <li>"Skip to main content" is the first link on every screen. "All screens" lists every screen.</li>
+      <li>The app keeps your progress while this tab is open. Reload the page to start again from the beginning.</li>
+      <li>All names, scores, mentors and prices are sample data. No message is sent and no payment is taken.</li>
+    </ul>
+  </div>
+  <form id="taskForm">
+    <div id="taskList"></div>
+    <h2>Overall</h2>
+    <fieldset><legend>Overall, how easy was Masari to use? (1 very hard, 5 very easy)</legend><div id="easeOpts"></div></fieldset>
+    <fieldset><legend>How well did Masari work with your screen reader, keyboard or zoom? (1 very badly, 5 very well)</legend><div id="a11yOpts"></div></fieldset>
+    <div class="field"><label for="assistive">Which device, browser and tools did you use? (for example: Windows, Chrome, NVDA)</label><input type="text" id="assistive"></div>
+    <div class="field"><label for="overallNotes">Anything else we should fix or keep?</label><textarea id="overallNotes"></textarea></div>
+    <div class="btns"><button type="submit" class="pri">Create my report</button><button type="button" id="clearTasks">Clear all answers</button></div>
+  </form>
+  <div id="reportOut" hidden>
+    <h2 id="reportHead" tabindex="-1">Your report</h2>
+    <label for="reportArea">Report text (select all and copy, or use the Copy button)</label>
+    <textarea id="reportArea" readonly rows="16"></textarea>
+    <div class="btns"><button type="button" id="copyReport">Copy report</button></div>
+    <p id="copyStatus" role="status"></p>
+  </div>
+</section>
+
+<!-- About -->
+<section id="s-about" data-route="about" data-tab="" aria-labelledby="h-about" hidden>
+  <h1 id="h-about" tabindex="-1">About this text version</h1>
+  <p>This is an alternative, text-only version of the Masari Phase III prototype for MOIS 4970 Product Management, by Mariam Elbadri and Lina El Hamalawy. It has the same 17 frames, words, order and buttons as the Figma prototype, written as an accessible web page instead of pictures of a phone.</p>
+  <p>The original clickable prototype is in Figma: <a href="https://www.figma.com/proto/yTAlkuSa9bXnmYkl2RowUn/Masari-%E2%80%93-Phase-3?node-id=1-2&amp;starting-point-node-id=1%3A2">Masari – Phase 3 prototype (opens Figma)</a>.</p>
+  <h2>How it was made</h2>
+  <p>We used an AI agent (Claude Code) to read the text and layer names of every Figma frame and our Phase I to III report, and to write this page in plain HTML. We then checked it with an automatic accessibility test (axe-core, WCAG 2.2 A and AA rules) and with the keyboard only.</p>
+  <h2>What makes it accessible</h2>
+  <ul>
+    <li>One h1 per screen, h2 for sections, h3 for cards; landmarks for the header, main navigation and main content; a skip link.</li>
+    <li>When the screen changes, focus moves to the new heading and the page title changes, so screen readers announce where you are.</li>
+    <li>Every field has a visible label; hints and errors are linked to their field and the first error gets focus.</li>
+    <li>Radio buttons and checkboxes are grouped with their question; tabs, dialogs and the question list follow the standard keyboard patterns (arrow keys in tabs, Escape closes a dialog).</li>
+    <li>Fit and requirement statuses are written in words (Strong fit, Met, Close, Not met), never shown by colour alone.</li>
+    <li>Colours from the Masari design system (frame 15) meet WCAG AA contrast in light and dark mode; text reflows at 320 px width and 400% zoom; targets are at least 44 px tall.</li>
+    <li>Short messages (request sent, plan shared) are announced by a status region; the "Plan shared" message stays until you dismiss it and has Undo.</li>
+  </ul>
+  <h2>Design system (frame 15)</h2>
+  <table>
+    <caption>Masari colours and contrast</caption>
+    <thead><tr><th scope="col">Colour</th><th scope="col">Value</th><th scope="col">Contrast</th></tr></thead>
+    <tbody>
+      <tr><td>Primary</td><td>#5B3CC4</td><td>7.3:1 on white</td></tr>
+      <tr><td>Primary dark</td><td>#3D2A8C</td><td>11.0:1 with white text</td></tr>
+      <tr><td>Ink</td><td>#1C1A29</td><td>17.1:1</td></tr>
+      <tr><td>Ink 2</td><td>#4F4B63</td><td>8.3:1</td></tr>
+      <tr><td>Success</td><td>#1E7B4A</td><td>5.3:1</td></tr>
+      <tr><td>Warning</td><td>#8A5A00</td><td>5.9:1</td></tr>
+      <tr><td>Error</td><td>#B3261E</td><td>6.5:1</td></tr>
+    </tbody>
+  </table>
+  <h2>Known limits</h2>
+  <ul>
+    <li>The Arabic version is planned and not yet written; the language button says so.</li>
+    <li>The Compass has 3 sample questions (12, 13 and 14 of 25); the others are skipped.</li>
+    <li>The mentor chat and payment are not built, as in the Figma prototype.</li>
+  </ul>
+</section>
+
+</div>
+</main>
+
+<footer><div class="wrap">
+  <p>Masari · Your path. Your choice. · Text version of the Phase III Figma prototype. All data is sample data for illustration.</p>
+  <p><a href="#screens">All screens</a> · <a href="#tasks">Task sheet</a> · <a href="#about">About</a></p>
+</div></footer>
+
+<div id="announcer" class="sr" aria-live="polite"></div>
+
+<dialog id="bookDlg" aria-labelledby="bookTitle">
+  <h2 id="bookTitle" style="margin-top:0">Confirm your booking</h2>
+  <dl>
+    <dt><strong>Mentor</strong></dt><dd id="bkMentor">Salma Hassan · AUC</dd>
+    <dt><strong>Date</strong></dt><dd>Sat 12 Dec · 5:00 to 5:20 pm</dd>
+    <dt><strong>Price</strong></dt><dd>EGP 150 · card or mobile wallet</dd>
+  </dl>
+  <div class="opt"><input type="checkbox" id="bkParent" checked><label for="bkParent">Send my parent a copy</label></div>
+  <p class="muted">Free cancellation up to 2 hours before the chat.</p>
+  <div class="btns"><button type="button" id="bkBack">Back</button><button type="button" class="pri" id="bkConfirm">Confirm and pay</button></div>
+</dialog>
+
+<dialog id="shareDlg" aria-labelledby="shareTitle">
+  <h2 id="shareTitle" style="margin-top:0">Share your plan</h2>
+  <fieldset><legend>Share with</legend>
+    <div class="opt"><input type="radio" name="shareTo" id="sh1" value="Mom" checked><label for="sh1">Mom (linked parent)<span class="muted">Sees your plan summary in Masari</span></label></div>
+    <div class="opt"><input type="radio" name="shareTo" id="sh2" value="WhatsApp"><label for="sh2">WhatsApp<span class="muted">Sends a summary as a message</span></label></div>
+    <div class="opt"><input type="radio" name="shareTo" id="sh3" value="Link"><label for="sh3">Copy link<span class="muted">Anyone with the link can view</span></label></div>
+  </fieldset>
+  <p class="panel">Shared: Plans A, B, C. Not shared: your answers.</p>
+  <div class="btns"><button type="button" id="shCancel">Cancel</button><button type="button" class="pri" id="shGo">Share with Mom</button></div>
+</dialog>
+
+<script>
+{
+const $=s=>document.querySelector(s),$$=s=>[...document.querySelectorAll(s)];
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const say=t=>{const a=$('#announcer');a.textContent='';setTimeout(()=>a.textContent=t,60)};
+const FIT={strong:['●●●','Strong fit'],good:['●●○','Good fit'],possible:['●○○','Possible fit']};
+const fit=k=>`<span class="fit"><span class="dots" aria-hidden="true">${FIT[k][0]}</span> ${FIT[k][1]}</span>`;
+const ST={met:['✓','Met','met'],close:['!','Close','close'],not:['✕','Not met','notmet']};
+const st=k=>`<span class="${ST[k][2]}"><span aria-hidden="true">${ST[k][0]}</span> ${ST[k][1]}</span>`;
+
+const MAJORS={
+ cs:{name:'Computer Science',faculty:'Faculty of Computers & AI · Cairo University · 4 years',fit:'strong',matches:'investigative interest, problem solving, strong in maths',
+  stats:[['Demand','High'],['Saturation','Low'],['AI exposure','Medium']],
+  over:'You learn how to design software and solve problems with computers, from programming and maths to data and artificial intelligence. Graduates work in almost every industry.',
+  study:[['Year 1','Programming, Calculus, Discrete Maths'],['Year 2','Data Structures, Databases, Logic Design'],['Year 3','Algorithms, Operating Systems, AI'],['Year 4','Software Engineering, graduation project']],
+  jobs:['Software developer','Data analyst','AI and machine learning engineer','Cyber security specialist']},
+ nur:{name:'Nursing',faculty:'Faculty of Nursing · Ain Shams University · 4 years',fit:'good',matches:'helping people, stable demand, science track',
+  stats:[['Demand','High'],['Saturation','Low'],['AI exposure','Low']],
+  over:'You learn to care for patients in hospitals and in the community, with a lot of practical training from the first year.',
+  study:[['Year 1','Anatomy, Physiology, Fundamentals of Nursing'],['Year 2','Medical-surgical nursing, Pharmacology'],['Year 3','Paediatric and maternity nursing'],['Year 4','Critical care, community health, clinical training']],
+  jobs:['Hospital nurse','Intensive care nurse','Community health nurse','Nurse educator']},
+ ba:{name:'Business Analytics',faculty:'School of Business · AUC · 4 years',fit:'possible',matches:'organizing, numbers; fewer creative tasks',
+  stats:[['Demand','Medium'],['Saturation','Medium'],['AI exposure','High']],
+  over:'You learn to use data to help companies make decisions, mixing business, statistics and programming.',
+  study:[['Year 1','Business maths, Statistics, Introduction to business'],['Year 2','Databases, Accounting, Programming for analytics'],['Year 3','Data visualisation, Forecasting'],['Year 4','Capstone project with a company']],
+  jobs:['Business analyst','Data analyst','Marketing analyst','Operations planner']}};
+const REQ={
+ cs:[{uni:'Cairo University',type:'Public',rows:[['Math track','You meet this','met'],['Score','Last year: 96.5% · your expected 95%','close'],['Fees','Public · fits your budget','met']]},
+     {uni:'American University in Cairo',type:'Private',rows:[['English test','You meet this','met'],['SAT or ACT','Not taken yet','not'],['Fees','Private · above your budget','not']]}],
+ nur:[{uni:'Ain Shams University',type:'Public',rows:[['Science track','You meet this','met'],['Score','Last year: 93% · your expected 95%','met'],['Fees','Public · fits your budget','met']]}],
+ ba:[{uni:'American University in Cairo',type:'Private',rows:[['English test','You meet this','met'],['SAT or ACT','Not taken yet · book by 3 Aug','not'],['Fees','Private · above your budget','not']]}]};
+const QS=[
+ {area:'What you are good at',n:12,text:'Your class has a group project. Which role do you naturally take?',opts:[['The idea generator','I come up with the creative concept'],['The problem solver','I figure out how to make it work'],['The organizer','I plan the tasks and deadlines'],['The presenter','I explain our work to the class']]},
+ {area:'What you are good at',n:13,text:'A friend’s phone stops working. What do you do first?',opts:[['Search for the cause','I look up why it happens'],['Try fixes one by one','I test until something works'],['Find someone who knows','I ask an expert for help'],['Calm my friend down','I make sure they are okay']]},
+ {area:'What you are good at',n:14,text:'Which school subject feels easiest for you?',opts:[['Maths','Numbers and logic'],['Biology','Living things and the body'],['Languages','Reading and writing'],['Art','Drawing and design']]}];
+const MENTORS=[
+ {id:'salma',init:'SH',name:'Salma Hassan',info:'Computer Science · AUC · Year 3',uni:'AUC',rating:'4.9 stars from 86 chats',quote:'Happy to talk about SAT prep and what first-year CS is really like.'},
+ {id:'omar',init:'OK',name:'Omar Khaled',info:'Computer Science · Cairo University · Year 4',uni:'Cairo University',rating:'4.8 stars from 54 chats',quote:'Ask me about Tansik, workload and internships.'},
+ {id:'mai',init:'MA',name:'Mai Adel',info:'Nursing · Ain Shams University · Year 4',uni:'Ain Shams University',rating:'4.9 stars from 41 chats',quote:'I can tell you about clinical training and hospital shifts.'},
+ {id:'youssef',init:'YS',name:'Youssef Samir',info:'Business Analytics · AUC · Year 2',uni:'AUC',rating:'4.7 stars from 23 chats',quote:'Ask me how analytics differs from accounting.'}];
+
+const S={name:'Nour',school:'Thanaweya Amma',q:0,answers:{},compassDone:false,major:'cs',saved:new Set(['cs','nur']),
+ plans:[{m:'cs',uni:'Cairo University',req:'2 of 3 requirements met',next:'Register for Tansik by 20 Aug'},{m:'nur',uni:'Ain Shams University',req:'3 of 3 requirements met',next:'Talk to a nursing student'},{m:'ba',uni:'AUC',req:'1 of 3 requirements met',next:'Book the SAT by 3 Aug'}]};
+
+/* ---------- routing ---------- */
+const routes=$$('section[data-route]').map(s=>s.dataset.route);
+let first=true,loadTimer=null;
+function show(){
+  let r=location.hash.slice(1);if(!routes.includes(r))r='welcome';
+  if(r==='compass'&&S.compassDone&&!S.redo){r='results';history.replaceState(null,'','#results')}
+  $$('section[data-route]').forEach(s=>s.hidden=s.dataset.route!==r);
+  const sec=$('#s-'+r),tab=sec.dataset.tab;
+  $$('nav.main a').forEach(a=>a.dataset.tab===tab?a.setAttribute('aria-current','page'):a.removeAttribute('aria-current'));
+  const h=sec.querySelector('h1');document.title=h.textContent.replace(/\s+/g,' ').trim()+' – Masari text version';
+  render(r);
+  if(!first){h.focus();window.scrollTo(0,0)}
+  first=false;
+}
+window.addEventListener('hashchange',show);
+
+function render(r){
+  clearTimeout(loadTimer);
+  if(r==='home')renderHome();
+  if(r==='compass')renderQ();
+  if(r==='loading')startLoading();
+  if(r==='results')renderResults();
+  if(r==='reality-check')renderRC();
+  if(r==='requirements')renderReq();
+  if(r==='talk-to-a-student')renderMentors();
+  if(r==='my-plan')renderPlan();
+  if(r==='tasks')renderTasks();
+}
+
+/* ---------- welcome ---------- */
+$('#langBtn').addEventListener('click',()=>say('The Arabic version is planned. This text version is in English for now.'));
+
+/* ---------- sign up ---------- */
+function setErr(inp,msg){const e=$('#'+inp.id+'Err');if(msg){e.textContent=msg;e.hidden=false;inp.setAttribute('aria-invalid','true')}else{e.hidden=true;e.textContent='';inp.removeAttribute('aria-invalid')}return!msg}
+const digits=v=>v.replace(/\D/g,'');
+function age(d){const b=new Date(d+'T00:00'),n=new Date();let a=n.getFullYear()-b.getFullYear();if(n<new Date(n.getFullYear(),b.getMonth(),b.getDate()))a--;return a}
+$('#googleBtn').addEventListener('click',()=>{say('Signed in with Google (sample). Next: parent approval.');location.hash='parent-approval'});
+$('#signupForm').addEventListener('submit',e=>{
+  e.preventDefault();
+  const n=$('#fullName'),m=$('#mobile'),d=$('#dob'),errs=[];
+  if(!setErr(n,n.value.trim()?'':'Enter your full name.'))errs.push([n,'Full name: enter your full name.']);
+  const md=digits(m.value);const mm=!md?'Enter your mobile number.':md.length!==11||!md.startsWith('01')?`Enter all 11 digits, starting with 01. You entered ${md.length} digits.`:'';
+  if(!setErr(m,mm))errs.push([m,'Mobile number: '+mm]);
+  let dm='';if(!d.value)dm='Enter your date of birth.';else{const a=age(d.value);if(isNaN(a)||a<12||a>80)dm='Check the year; Masari is for students aged 12 and over.'}
+  if(!setErr(d,dm))errs.push([d,'Date of birth: '+dm]);
+  const box=$('#signupErrors');
+  if(errs.length){box.innerHTML=`<p style="margin:0"><strong>There ${errs.length>1?'are '+errs.length+' problems':'is 1 problem'} with the form:</strong></p><ul>${errs.map(([i,t])=>`<li><a href="#${i.id}" data-focus="${i.id}">${esc(t)}</a></li>`).join('')}</ul>`;box.hidden=false;box.focus();return}
+  box.hidden=true;
+  S.name=n.value.trim().split(/\s+/)[0];S.school=$('input[name=school]:checked').value;
+  if(age(d.value)>=18){say('You are 18 or over, so no parent approval is needed. Account created.');location.hash='home'}
+  else location.hash='parent-approval';
+});
+$('#signupErrors').addEventListener('click',e=>{const a=e.target.closest('[data-focus]');if(a){e.preventDefault();$('#'+a.dataset.focus).focus()}});
+
+/* ---------- parent ---------- */
+$('#parentForm').addEventListener('submit',e=>{
+  e.preventDefault();const p=$('#pMobile'),md=digits(p.value);
+  const msg=!md?'Enter your parent’s mobile number.':md.length!==11||!md.startsWith('01')?`Enter all 11 digits, starting with 01. You entered ${md.length} digits.`:'';
+  if(!setErr(p,msg)){p.focus();return}
+  $('#parentStatus').innerHTML=`<div class="alert ok"><p style="margin:0"><strong>Request sent to ${md.slice(0,4)} ••• ${md.slice(-4)}</strong> (your ${esc($('#relation').value.toLowerCase())}). Waiting for approval. You can resend in 45 seconds.</p></div>`;
+  $('#parentNext').hidden=false;
+});
+$('#changeNumber').addEventListener('click',()=>{$('#parentNext').hidden=true;$('#parentStatus').textContent='';$('#pMobile').focus()});
+
+/* ---------- home ---------- */
+function renderHome(){
+  const h=new Date().getHours();$('#greet').textContent=h<12?'Good morning':h<18?'Good afternoon':'Good evening';
+  $$('.js-name').forEach(x=>x.textContent=S.name);$$('.js-school').forEach(x=>x.textContent=S.school);
+  document.title=$('#h-home').textContent+' – Masari text version';
+  const answered=S.compassDone?25:12+S.q;
+  $('#homeCompassText').textContent=S.compassDone?'25 of 25 questions answered · results ready':`${answered} of 25 questions answered · about ${Math.max(1,Math.round((25-answered)/2))} minutes left`;
+  $('#homeCompassBtn').textContent=S.compassDone?'See your results':'Continue Compass';
+  $('#homeCompassBtn').setAttribute('href',S.compassDone?'#results':'#compass');
+  $('#j1').textContent=S.compassDone?'Done':'In progress';$('#j2').textContent=S.compassDone?'In progress':'Next';
+  $('#savedList').innerHTML=[...S.saved].map(k=>`<li class="card"><h3>${MAJORS[k].name}</h3><p style="margin:0">${MAJORS[k].faculty.split(' · ').slice(1).join(' · ')}</p><p style="margin:4px 0">${fit(MAJORS[k].fit)}</p><a href="#reality-check" data-major="${k}">Open Reality Check<span class="sr"> for ${MAJORS[k].name}</span></a></li>`).join('')||'<li>No saved majors yet.</li>';
+}
+$('#notifLink').addEventListener('click',e=>{e.preventDefault();const p=$('#notifPanel');p.hidden=!p.hidden;if(!p.hidden)say('Tansik registration closes 20 Aug.')});
+document.addEventListener('click',e=>{const a=e.target.closest('[data-major]');if(a)S.major=a.dataset.major});
+
+/* ---------- compass ---------- */
+function renderQ(){
+  const q=QS[S.q],pct=Math.round(q.n/25*100);
+  $('#qProgressText').textContent=`${q.area} · Question ${q.n} of 25`;
+  $('#qProgress').value=pct;$('#qPct').textContent=pct+'%';
+  $('#qText').textContent=q.text;$('#qError').hidden=true;
+  $('#qOpts').innerHTML=q.opts.map((o,i)=>`<div class="opt"><input type="radio" name="qa" id="qa${i}" value="${i}" ${S.answers[q.n]===i?'checked':''}><label for="qa${i}">${esc(o[0])}<span class="muted">${esc(o[1])}</span></label></div>`).join('');
+}
+$('#qForm').addEventListener('submit',e=>{
+  e.preventDefault();const c=$('input[name=qa]:checked'),err=$('#qError');
+  if(!c){err.textContent='Choose one answer to continue. There are no wrong answers.';err.hidden=false;$('#qa0').focus();return}
+  S.answers[QS[S.q].n]=+c.value;
+  if(S.q<QS.length-1){S.q++;renderQ();$('#qProgressText').setAttribute('tabindex','-1');$('#qProgressText').focus();say(`Saved. Question ${QS[S.q].n} of 25.`)}
+  else{say('Saved. In this prototype, questions 15 to 25 are skipped. Last step: what you need.');location.hash='context'}
+});
+$('#qBack').addEventListener('click',()=>{if(S.q>0){S.q--;renderQ();$('#qProgressText').focus();say(`Question ${QS[S.q].n} of 25.`)}else location.hash='home'});
+$('#qSave').addEventListener('click',()=>{location.hash='home';setTimeout(()=>$('#homeStatus').innerHTML='<p class="alert ok">Your Compass answers are saved. Continue any time.</p>',50)});
+
+/* ---------- context + loading ---------- */
+$('#ctxForm').addEventListener('submit',e=>{e.preventDefault();location.hash='loading'});
+function startLoading(){
+  const bar=$('#loadBar');bar.value=0;let t=0;
+  const step=()=>{t+=10;bar.value=t;if(t<100)loadTimer=setTimeout(step,500);else{S.compassDone=true;S.redo=false;say('Your results are ready.');location.hash='results'}};
+  loadTimer=setTimeout(step,500);
+}
+
+/* ---------- results ---------- */
+function renderResults(){
+  $('#resultsList').innerHTML=['cs','nur','ba'].map((k,i)=>{const m=MAJORS[k];return`<li class="card"><h3>${i+1}. ${m.name}</h3><p style="margin:0">${fit(m.fit)}</p><p style="margin:4px 0">Matches: ${m.matches}.</p><a href="#reality-check" data-major="${k}">Open Reality Check<span class="sr"> for ${m.name}</span></a></li>`}).join('');
+}
+
+/* ---------- reality check ---------- */
+function renderRC(){
+  const m=MAJORS[S.major];$('#rcPick').value=S.major;$('#rcName').textContent=m.name;
+  document.title='Reality Check: '+m.name+' – Masari text version';
+  $('#rcFaculty').textContent=m.faculty;$('#rcFit').innerHTML='Your fit: '+fit(m.fit);
+  $('#rcStats').innerHTML=m.stats.map(([a,b])=>`<div><dt>${a}</dt><dd>${b}</dd></div>`).join('');
+  $('#p-over').innerHTML=`<h2>Overview</h2><p>${m.over}</p>`;
+  $('#p-study').innerHTML=`<h2>What you will study</h2><dl>${m.study.map(([y,t])=>`<dt><strong>${y}</strong></dt><dd>${t}</dd>`).join('')}</dl>`;
+  $('#p-jobs').innerHTML=`<h2>Jobs graduates do</h2><ul>${m.jobs.map(j=>`<li>${j}</li>`).join('')}</ul>`;
+  const sv=S.saved.has(S.major),b=$('#saveMajor');b.setAttribute('aria-pressed',sv);b.textContent=sv?'Saved to your majors':'Save this major';
+}
+$('#rcPick').addEventListener('change',e=>{S.major=e.target.value;renderRC();say('Showing Reality Check for '+MAJORS[S.major].name)});
+$('#saveMajor').addEventListener('click',()=>{const k=S.major;S.saved.has(k)?S.saved.delete(k):S.saved.add(k);renderRC();say(S.saved.has(k)?MAJORS[k].name+' saved to your majors.':MAJORS[k].name+' removed from your saved majors.')});
+const tabs=$$('[role=tab]');
+function selTab(t,focus){tabs.forEach(x=>{const on=x===t;x.setAttribute('aria-selected',on);x.tabIndex=on?0:-1;$('#'+x.getAttribute('aria-controls')).hidden=!on});if(focus)t.focus()}
+tabs.forEach((t,i)=>{t.addEventListener('click',()=>selTab(t));t.addEventListener('keydown',e=>{let j=null;if(e.key==='ArrowRight')j=(i+1)%tabs.length;if(e.key==='ArrowLeft')j=(i-1+tabs.length)%tabs.length;if(e.key==='Home')j=0;if(e.key==='End')j=tabs.length-1;if(j!==null){e.preventDefault();selTab(tabs[j],true)}})});
+
+/* ---------- requirements ---------- */
+function renderReq(){
+  const k=$('#reqMajor').value;
+  $('#reqTables').innerHTML=REQ[k].map(u=>{const n=u.rows.filter(r=>r[2]==='met').length;return`<div class="card"><table><caption>${u.uni} (${u.type}): ${n} of ${u.rows.length} met</caption><thead><tr><th scope="col">Requirement</th><th scope="col">Details</th><th scope="col">Status</th></tr></thead><tbody>${u.rows.map(r=>`<tr><th scope="row">${r[0]}</th><td>${r[1]}</td><td>${st(r[2])}</td></tr>`).join('')}</tbody></table></div>`}).join('');
+}
+$('#reqMajor').addEventListener('change',()=>{renderReq();say('Showing requirements for '+MAJORS[$('#reqMajor').value].name)});
+$$('input[name=path]').forEach(r=>r.addEventListener('change',()=>{$('#pathNote').textContent=r.value==='Baccalaureate'?'Sample data shows the same requirements for both school systems in this prototype.':''}));
+$('#remindBtn').addEventListener('click',()=>$('#remindStatus').textContent='Reminder added for 18 Aug, 2 days before Tansik closes (sample; no calendar was changed).');
+
+/* ---------- mentors + booking ---------- */
+let askOpen=null,bookFor=null,lastFocus=null;
+function renderMentors(){
+  const q=$('#mentorSearch').value.trim().toLowerCase();
+  const list=MENTORS.filter(m=>!q||(m.name+' '+m.info).toLowerCase().includes(q));
+  $('#mentorCount').textContent=`${list.length} mentor${list.length===1?'':'s'} found`;
+  $('#mentorList').innerHTML=list.map(m=>`<li class="card"><h2 style="margin:0 0 4px;font-size:19px">${m.name}</h2><p style="margin:0">${m.info}</p><p class="muted" style="margin:0">${m.rating}</p><p>“${m.quote}”</p>
+   <div class="btns" style="margin:8px 0"><button type="button" data-ask="${m.id}" aria-expanded="${askOpen===m.id}">Ask free<span class="sr"> question to ${m.name}</span></button><button type="button" class="pri" data-book="${m.id}">Book 20 min · EGP 150<span class="sr"> with ${m.name}</span></button></div>
+   <div id="ask-${m.id}" ${askOpen===m.id?'':'hidden'}><form data-askform="${m.id}"><div class="field"><label for="askq-${m.id}">Your question for ${m.name}</label><textarea id="askq-${m.id}"></textarea></div><button type="submit" class="pri">Send question</button></form><p role="status" id="askst-${m.id}"></p></div></li>`).join('');
+}
+$('#mentorSearch').addEventListener('input',renderMentors);
+$('#mentorList').addEventListener('click',e=>{
+  const a=e.target.closest('[data-ask]'),b=e.target.closest('[data-book]');
+  if(a){askOpen=askOpen===a.dataset.ask?null:a.dataset.ask;renderMentors();const t=$('#askq-'+askOpen);t?t.focus():$(`[data-ask="${a.dataset.ask}"]`).focus()}
+  if(b){bookFor=MENTORS.find(m=>m.id===b.dataset.book);lastFocus=b;$('#bkMentor').textContent=bookFor.name+' · '+bookFor.uni;$('#bookDlg').showModal()}
+});
+$('#mentorList').addEventListener('submit',e=>{e.preventDefault();const id=e.target.dataset.askform,m=MENTORS.find(x=>x.id===id),t=$('#askq-'+id);
+  $('#askst-'+id).textContent=t.value.trim()?`Question sent to ${m.name}. Mentors usually answer within 2 days (sample; nothing was sent).`:'Write your question first.';if(!t.value.trim())t.focus()});
+const closeDlg=(d)=>{d.close();if(lastFocus&&document.contains(lastFocus))lastFocus.focus()};
+$('#bkBack').addEventListener('click',()=>closeDlg($('#bookDlg')));
+$('#bkConfirm').addEventListener('click',()=>{$('#bookDlg').close();const s=$('#bookStatus');
+  s.innerHTML=`<div class="alert ok"><p style="margin:0"><strong>Booking confirmed:</strong> ${esc(bookFor.name)}, Sat 12 Dec, 5:00 to 5:20 pm.${$('#bkParent').checked?' A copy was sent to your parent.':''} (Prototype: no payment was taken.)</p><p style="margin:4px 0 0"><a href="#my-plan">Go to My Plan</a></p></div>`;s.focus()});
+['bookDlg','shareDlg'].forEach(id=>$('#'+id).addEventListener('cancel',e=>{e.preventDefault();closeDlg($('#'+id))}));
+
+/* ---------- my plan + share ---------- */
+function renderPlan(focusSel){
+  $('#planList').innerHTML=S.plans.map((p,i)=>{const L='ABC'[i],m=MAJORS[p.m];return`<li class="card" id="plan-${p.m}"><h2 style="margin:0 0 4px;font-size:19px" tabindex="-1">Plan ${L}: ${m.name}</h2><p style="margin:0">${p.uni} · ${fit(m.fit)}</p><p style="margin:4px 0">${p.req}</p><p style="margin:4px 0" id="next-${p.m}"><strong>Next:</strong> ${esc(p.next)}</p>
+  <div class="btns" style="margin:8px 0"><button type="button" data-up="${i}" ${i===0?'disabled':''}>Move up<span class="sr"> plan ${L}, ${m.name}</span></button><button type="button" data-edit="${p.m}" aria-expanded="false">Edit<span class="sr"> plan ${L}, ${m.name}</span></button></div>
+  <form data-editform="${p.m}" hidden><div class="field"><label for="ed-${p.m}">Next step for ${m.name}</label><input type="text" id="ed-${p.m}" value="${esc(p.next)}"></div><div class="btns"><button type="button" data-cancel="${p.m}">Cancel</button><button type="submit" class="pri">Save</button></div></form></li>`}).join('');
+  if(focusSel)$(focusSel)?.focus();
+}
+$('#planList').addEventListener('click',e=>{
+  const u=e.target.closest('[data-up]'),ed=e.target.closest('[data-edit]'),c=e.target.closest('[data-cancel]');
+  if(u){const i=+u.dataset.up,p=S.plans.splice(i,1)[0];S.plans.splice(i-1,0,p);renderPlan(i-1===0?`#plan-${p.m} h2`:`[data-up="${i-1}"]`);$('#planStatus').textContent=`${MAJORS[p.m].name} is now Plan ${'ABC'[i-1]}.`}
+  if(ed){const f=$(`[data-editform="${ed.dataset.edit}"]`);f.hidden=!f.hidden;ed.setAttribute('aria-expanded',!f.hidden);if(!f.hidden)$('#ed-'+ed.dataset.edit).focus()}
+  if(c){$(`[data-editform="${c.dataset.cancel}"]`).hidden=true;$(`[data-edit="${c.dataset.cancel}"]`).focus()}
+});
+$('#planList').addEventListener('submit',e=>{e.preventDefault();const k=e.target.dataset.editform,p=S.plans.find(x=>x.m===k);p.next=$('#ed-'+k).value.trim()||p.next;renderPlan(`[data-edit="${k}"]`);$('#planStatus').textContent=`Saved. Next step for ${MAJORS[k].name}: ${p.next}.`});
+const shareLabel=()=>({Mom:'Share with Mom',WhatsApp:'Share on WhatsApp',Link:'Copy link'})[$('input[name=shareTo]:checked').value];
+$$('input[name=shareTo]').forEach(r=>r.addEventListener('change',()=>$('#shGo').textContent=shareLabel()));
+$('#shareBtn').addEventListener('click',()=>{lastFocus=$('#shareBtn');$('#shareDlg').showModal()});
+$('#shCancel').addEventListener('click',()=>closeDlg($('#shareDlg')));
+let undoable=false;
+function toast(t,undo){$('#toastText').textContent=t;$('#undoBtn').hidden=!undo;undoable=undo;$('#toast').hidden=false}
+$('#shGo').addEventListener('click',()=>{const v=$('input[name=shareTo]:checked').value;closeDlg($('#shareDlg'));
+  toast(v==='Mom'?'Plan shared with Mom.':v==='WhatsApp'?'Summary ready to send on WhatsApp (sample; nothing was sent).':'Link copied (sample link).',v!=='Link')});
+$('#undoBtn').addEventListener('click',()=>{toast('Sharing undone. Your plan is private again.',false);$('#toastClose').focus()});
+$('#toastClose').addEventListener('click',()=>{$('#toast').hidden=true;$('#shareBtn').focus()});
+
+/* ---------- help ---------- */
+$('#helpSearch').addEventListener('input',e=>{const q=e.target.value.trim().toLowerCase();let n=0;
+  $$('#faq details').forEach(d=>{const hit=!q||d.textContent.toLowerCase().includes(q);d.hidden=!hit;if(hit)n++});
+  $('#helpCount').textContent=q?`${n} question${n===1?'':'s'} match "${e.target.value.trim()}"`:''});
+$('#supportBtn').addEventListener('click',()=>$('#supportStatus').textContent='Support chat is not built in this prototype. Please use "Report a problem" below.');
+$('#reportForm').addEventListener('submit',e=>{e.preventDefault();$('#reportStatus').textContent=$('#reportText').value.trim()?'Thank you. Your report was recorded (sample; nothing was sent).':'Describe the problem first.'});
+
+/* ---------- evaluator task sheet ---------- */
+const TASKS=[
+ ['Create an account and ask a parent to approve','Welcome',['On Welcome, choose "Create a free account".','Fill in Full name, Mobile number (11 digits) and a Date of birth that makes you under 18, for example 14 March 2009.','Keep "Thanaweya Amma" as the school system and choose "Continue".','On "Ask a parent to approve", enter a parent mobile number, choose a Relationship and choose "Send request".','Choose "Start Compass while you wait".'],'"Request sent" is announced, then the Compass question 12 of 25 opens.'],
+ ['Fix a mistake in the sign-up form','Create your account',['Go back to "Create your account" (link "Back to Create your account").','Enter a mobile number with only 9 digits and choose "Continue".','Listen to or read the error list, follow its link to the field, fix the number and continue.'],'An error list gets focus, says how many digits you entered, and its link moves you to the field.'],
+ ['Answer a Compass question','Masari Compass',['On "Masari Compass" question 12, choose "The problem solver".','Choose "Next question".'],'Question 13 of 25 is shown and the progress changes from 48% to 52%.'],
+ ['Finish the Compass and see your results','Masari Compass',['Answer questions 13 and 14 and choose "Next question" each time.','On "What you need", choose "Yes" for stable income, tick "Public universities" and type "Cairo" as the city.','Choose "Save and see results" and wait about 5 seconds.'],'"Your Compass results" opens with 3 top majors; Computer Science is a Strong fit.'],
+ ['Find what you study in Year 3 of Computer Science','Your Compass results',['Under Computer Science, choose "Open Reality Check".','Find the Study tab (use the arrow keys to move between tabs) and read Year 3.','Choose "Save this major".'],'Year 3: Algorithms, Operating Systems, AI. The save button says "Saved to your majors".'],
+ ['Check if you meet Cairo University’s score requirement','Home',['Go to Home using the Main navigation.','Under Quick actions, choose "Requirements".','Read the Cairo University table.'],'Score is "Close": last year 96.5%, your expected 95%.'],
+ ['Book a 20-minute chat with Salma Hassan','Talk to a Student',['From Home, choose the quick action "Talk to a Student".','On Salma Hassan, choose "Book 20 min · EGP 150".','In the "Confirm your booking" dialog, keep "Send my parent a copy" ticked and choose "Confirm and pay".'],'"Booking confirmed" message with the date Sat 12 Dec, 5:00 to 5:20 pm.'],
+ ['Make Nursing your Plan A, then share your plan with Mom and undo it','My Plan',['Go to My Plan using the Main navigation.','On Plan B, Nursing, choose "Move up".','Choose "Share", keep "Mom (linked parent)" and choose "Share with Mom".','In the message at the bottom, choose "Undo".'],'Nursing becomes Plan A; "Plan shared with Mom" is announced, then "Sharing undone".'],
+ ['Find out who can see your answers','Help',['From Home, open Help.','Search "answers" or open the question "Who can see my answers?".'],'The answer says only you can see your answers.']];
+const RES=['Completed without help','Completed with difficulty','Not completed'];
+let store={};try{store=JSON.parse(localStorage.getItem('masariTasks')||'{}')}catch(e){}
+const saveStore=()=>{try{localStorage.setItem('masariTasks',JSON.stringify(store))}catch(e){}};
+let tasksBuilt=false;
+function renderTasks(){
+  if(tasksBuilt)return;tasksBuilt=true;
+  $('#taskList').innerHTML=TASKS.map((t,i)=>`<article class="card" aria-labelledby="tk${i}"><h2 id="tk${i}" style="margin-top:0"><span class="tasknum">Task ${i+1}.</span> ${t[0]}</h2><p><strong>Start at:</strong> ${t[1]}</p><p><strong>Steps:</strong></p><ol>${t[2].map(s=>`<li>${s}</li>`).join('')}</ol><p><strong>You should see:</strong> ${t[3]}</p>
+  <fieldset><legend>Result of task ${i+1}</legend>${RES.map((r,j)=>`<div class="opt"><input type="radio" name="res${i}" id="res${i}-${j}" value="${r}"><label for="res${i}-${j}">${r}</label></div>`).join('')}</fieldset>
+  <div class="field"><label for="steps${i}">Steps I followed, in order (task ${i+1})</label><textarea id="steps${i}"></textarea></div>
+  <div class="field"><label for="notes${i}">Problems or comments (task ${i+1})</label><textarea id="notes${i}"></textarea></div></article>`).join('');
+  const scale=n=>[1,2,3,4,5].map(v=>`<div class="opt"><input type="radio" name="${n}" id="${n}${v}" value="${v}"><label for="${n}${v}">${v}</label></div>`).join('');
+  $('#easeOpts').innerHTML=scale('ease');$('#a11yOpts').innerHTML=scale('a11y');
+  $$('#taskForm input,#taskForm textarea').forEach(el=>{const k=el.type==='radio'?el.name:el.id;
+    if(el.type==='radio')el.checked=store[k]===el.value;else if(store[k])el.value=store[k];
+    el.addEventListener(el.type==='radio'?'change':'input',()=>{store[k]=el.value;saveStore()})});
+}
+$('#taskForm').addEventListener('submit',e=>{e.preventDefault();
+  const v=n=>store[n]||'(not answered)';let done=0;
+  const lines=['MASARI TEXT VERSION – EVALUATION BY OMAIMA','Date: '+new Date().toLocaleDateString('en-GB'),'Tools used: '+v('assistive'),''];
+  TASKS.forEach((t,i)=>{if(store['res'+i]==='Completed without help')done++;lines.push(`Task ${i+1}: ${t[0]}`,`  Result: ${v('res'+i)}`,`  Steps followed: ${v('steps'+i)}`,`  Problems or comments: ${v('notes'+i)}`,'')});
+  lines.push(`Tasks completed without help: ${done} of ${TASKS.length}`,`Ease of use (1-5): ${v('ease')}`,`Accessibility with my tools (1-5): ${v('a11y')}`,`Other comments: ${v('overallNotes')}`);
+  $('#reportArea').value=lines.join('\n');$('#reportOut').hidden=false;$('#reportHead').focus()});
+$('#copyReport').addEventListener('click',async()=>{try{await navigator.clipboard.writeText($('#reportArea').value);$('#copyStatus').textContent='Report copied.'}catch(e){$('#reportArea').select();$('#copyStatus').textContent='Copy was blocked. The text is selected: press Control C (or Command C) to copy it.'}});
+$('#clearTasks').addEventListener('click',()=>{store={};saveStore();tasksBuilt=false;renderTasks();$('#reportOut').hidden=true;say('All answers cleared.')});
+
+show();
+}
+</script>
+</body>
+</html>
