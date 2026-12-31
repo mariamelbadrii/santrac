@@ -19,6 +19,12 @@ interface RequestQuoteFormProps {
 export function RequestQuoteForm({ equipmentId, prefillEquipmentNeed }: RequestQuoteFormProps) {
   const { t } = useI18n();
   const [status, setStatus] = useState<"idle" | "submitting" | "success" | "error">("idle");
+  // Stable for the life of this mounted form instance, so a double-click,
+  // a slow network retry, or the browser resubmitting on back/forward all
+  // reuse the same key — the server-side unique constraint (see migration
+  // 0008) then makes a resend a safe no-op instead of a second lead. A
+  // fresh key is only generated if the form actually remounts.
+  const [idempotencyKey] = useState(() => crypto.randomUUID());
 
   const {
     register,
@@ -56,23 +62,33 @@ export function RequestQuoteForm({ equipmentId, prefillEquipmentNeed }: RequestQ
       return;
     }
 
-    const { error } = await supabase.from("leads").insert({
-      full_name: values.full_name,
-      phone: values.phone,
-      equipment_need: values.equipment_need,
-      location: values.location,
-      company: values.company || null,
-      email: values.email || null,
-      brand_model_preference: values.brand_model_preference || null,
-      additional_requirements: values.additional_requirements || null,
-      equipment_id: values.equipment_id ?? null,
-      source: typeof window !== "undefined" ? window.location.pathname : null,
-      utm_source: utm.utm_source,
-      utm_medium: utm.utm_medium,
-      utm_campaign: utm.utm_campaign,
-      utm_term: utm.utm_term,
-      utm_content: utm.utm_content,
-    });
+    const { error } = await supabase
+      .from("leads")
+      .upsert(
+        {
+          full_name: values.full_name,
+          phone: values.phone,
+          equipment_need: values.equipment_need,
+          location: values.location,
+          company: values.company || null,
+          email: values.email || null,
+          brand_model_preference: values.brand_model_preference || null,
+          additional_requirements: values.additional_requirements || null,
+          equipment_id: values.equipment_id ?? null,
+          source: typeof window !== "undefined" ? window.location.pathname : null,
+          utm_source: utm.utm_source,
+          utm_medium: utm.utm_medium,
+          utm_campaign: utm.utm_campaign,
+          utm_term: utm.utm_term,
+          utm_content: utm.utm_content,
+          // Sent through (not just checked client-side) so the database
+          // trigger also catches a bot that posts directly to the API,
+          // bypassing this form entirely.
+          honeypot: values.website || null,
+          idempotency_key: idempotencyKey,
+        },
+        { onConflict: "idempotency_key", ignoreDuplicates: true },
+      );
 
     if (error) {
       setStatus("error");

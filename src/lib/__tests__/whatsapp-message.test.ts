@@ -31,6 +31,11 @@ describe("buildEquipmentWhatsAppMessage", () => {
     expect(message).toContain("reference TCM 6");
   });
 
+  it("includes a verified capacity in the reference-listing draft when available", () => {
+    const message = buildEquipmentWhatsAppMessage(reference, "Forklift", "en", "4.5 t");
+    expect(message).toContain("2009 TCM 4.5 t Forklift");
+  });
+
   it("produces a natural Arabic draft", () => {
     const message = buildEquipmentWhatsAppMessage(verified, "رافعة شوكية", "ar");
     expect(message).toContain("سانتراك");

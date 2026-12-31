@@ -1,8 +1,9 @@
 import { useEffect } from "react";
 import { Link } from "react-router-dom";
-import { ArrowRight, ArrowLeft, Gauge, PackageCheck, ShieldCheck, UserCheck } from "lucide-react";
+import { ArrowRight, ArrowLeft, Gauge, MapPin, PackageCheck, ShieldCheck, UserCheck } from "lucide-react";
 import { useI18n } from "@/lib/i18n";
 import { useEquipmentList } from "@/hooks/useEquipmentList";
+import { useSiteSettings } from "@/lib/settings/SiteSettingsContext";
 import { EquipmentCard } from "@/components/EquipmentCard";
 import { WhatsAppCta } from "@/components/site/WhatsAppCta";
 import { Container } from "@/components/ui/Container";
@@ -14,6 +15,7 @@ import { Reveal } from "@/components/motion/Reveal";
 import { Stagger, StaggerItem } from "@/components/motion/Stagger";
 import { TiltCard } from "@/components/motion/TiltCard";
 import { trackEvent } from "@/lib/analytics";
+import { useDocumentMeta } from "@/hooks/useDocumentMeta";
 
 const whySantracPoints = [
   { icon: ShieldCheck, en: "We select equipment for quality, not just availability.", ar: "نختار المعدات بناءً على الجودة وليس فقط التوفر." },
@@ -66,9 +68,22 @@ const statementWords = {
 export default function Home() {
   const { t, locale, dir } = useI18n();
   const { equipment, loading } = useEquipmentList();
+  const settings = useSiteSettings();
   const featured = equipment.filter((item) => item.featured).slice(0, 6);
   const categories = Array.from(new Set(equipment.map((item) => item.category))).slice(0, 6);
   const ArrowIcon = dir === "rtl" ? ArrowLeft : ArrowRight;
+  const heroImage = featured[0]?.main_image ?? equipment.find((item) => item.main_image)?.main_image ?? null;
+  const address = locale === "ar" ? settings.addressAr : settings.addressEn;
+  const hours = locale === "ar" ? settings.hoursAr : settings.hoursEn;
+  const directionsUrl = address
+    ? `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(address)}`
+    : null;
+
+  useDocumentMeta({
+    title: t.home.title,
+    description: t.home.subtitle,
+    canonicalPath: "/",
+  });
 
   useEffect(() => {
     trackEvent("PageView", { page: "home" });
@@ -76,7 +91,7 @@ export default function Home() {
 
   return (
     <div>
-      <CinematicHero />
+      <CinematicHero heroImage={heroImage} />
 
       <ScrollRevealStatement words={[...statementWords[locale]]} />
 
@@ -227,6 +242,41 @@ export default function Home() {
           </Reveal>
         </Container>
       </section>
+
+      {/* Showroom */}
+      {(address || settings.phone) && (
+        <section className="border-t border-ink-100 py-16 sm:py-20">
+          <Container className="grid gap-10 lg:grid-cols-[1fr_auto] lg:items-center">
+            <Reveal>
+              <Eyebrow>{t.home.showroomEyebrow}</Eyebrow>
+              <p className="mt-2 text-display-sm font-semibold leading-snug text-ink-900">
+                {t.home.showroomTitle}
+              </p>
+              {address && (
+                <p className="mt-4 flex items-start gap-2.5 text-[0.9375rem] text-ink-600">
+                  <MapPin aria-hidden="true" className="mt-0.5 h-5 w-5 shrink-0 text-brand-500" />
+                  <span>
+                    {address}
+                    {hours && <span className="mt-1 block text-sm text-ink-400">{hours}</span>}
+                  </span>
+                </p>
+              )}
+            </Reveal>
+            {directionsUrl && (
+              <Reveal delay={0.1}>
+                <a
+                  href={directionsUrl}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="inline-flex h-12 items-center justify-center rounded border border-ink-200 px-7 text-sm font-semibold text-ink-900 transition-colors duration-150 hover:border-ink-900"
+                >
+                  {t.home.getDirections}
+                </a>
+              </Reveal>
+            )}
+          </Container>
+        </section>
+      )}
 
       {/* WhatsApp assistance band */}
       <section className="border-t border-ink-100 bg-ink-900 py-14">

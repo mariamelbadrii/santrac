@@ -35,11 +35,64 @@ the root-level chat summary for exactly what's needed to connect one.
    for how this flag changes public display — it's what lets an internal
    stock label like "TCM 6" be preserved without being shown as a
    verified manufacturer model number.
+8. `0008_lead_spam_protection.sql` — adds `honeypot`, `idempotency_key`,
+   `is_suspicious`, `is_spam`, `archived` to `leads`, a unique index on
+   `idempotency_key`, and a `before insert` trigger (`leads_guard()`) that
+   silently drops a submission with a filled honeypot field and flags
+   (never blocks) rapid-fire or duplicate-content submissions from the
+   same phone number. See "Migration deployment notes" below.
+
+## Migration deployment notes (0007, 0008)
+
+**Order.** Apply strictly in numeric order — 0008 adds columns that
+`leads_guard()` reads/writes, so it cannot run before 0007 in principle,
+and in practice neither depends on 0001-0006 beyond the base tables
+already existing.
+
+**Backward compatibility.** Both are purely additive:
+- 0007 adds one column with a default, so every existing `equipment` row
+  is automatically `model_is_reference = false` (today's actual display
+  behavior) — no backfill needed, nothing existing changes.
+- 0008 adds columns with defaults (`is_suspicious`/`is_spam`/`archived`
+  default `false`; `honeypot`/`idempotency_key` default `null`) and a
+  trigger that only runs on *new* inserts — existing leads are untouched.
+  The app code was updated at the same time to send `honeypot` and
+  `idempotency_key` on every submission; until 0008 is applied, those
+  extra fields in the insert payload would be rejected by PostgREST with
+  "could not find column" — **apply 0008 before deploying this version of
+  the frontend**, or the public quote form will error on submit.
+
+**Verified locally.** Both migrations were applied and exercised against
+a real local PostgreSQL 16 instance (not just read) before being
+committed — see the commit message for the exact test cases (honeypot
+rejection, rate-limit flagging, duplicate-content flagging, idempotency
+key dedup, a clean lead staying unflagged).
+
+**Rollback:**
+```sql
+-- 0008
+drop trigger if exists leads_guard_trigger on leads;
+drop function if exists leads_guard();
+drop index if exists leads_idempotency_key_idx;
+alter table leads
+  drop column if exists honeypot,
+  drop column if exists idempotency_key,
+  drop column if exists is_suspicious,
+  drop column if exists is_spam,
+  drop column if exists archived;
+
+-- 0007
+alter table equipment drop column if exists model_is_reference;
+```
+Rolling back 0008 without also reverting the frontend means new quote
+submissions will fail (the client still sends `honeypot`/
+`idempotency_key`) — roll back the deployed frontend to the matching
+prior commit first, or re-add the columns instead of dropping them.
 
 ## To connect a real backend
 
 1. Create a Supabase project (directly, or via Lovable Cloud).
-2. Apply all seven migrations above, in order — via the Supabase SQL editor
+2. Apply all eight migrations above, in order — via the Supabase SQL editor
    (paste each file's contents and run) or the CLI:
    ```
    supabase db push

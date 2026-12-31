@@ -8,6 +8,7 @@ const links = [
   { to: "/admin/inventory", label: "Inventory", end: false },
   { to: "/admin/categories", label: "Categories", end: true },
   { to: "/admin/leads", label: "Leads", end: true, showLeadsBadge: true },
+  { to: "/admin/data-quality", label: "Data Quality", end: true },
   { to: "/admin/settings", label: "Settings", end: true },
 ];
 

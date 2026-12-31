@@ -1,6 +1,7 @@
 import { Link } from "react-router-dom";
 import { Facebook, Instagram, Linkedin, Mail, MapPin, MessageCircle, Phone, Youtube } from "lucide-react";
 import { useI18n } from "@/lib/i18n";
+import { useDocumentMeta } from "@/hooks/useDocumentMeta";
 import { whatsappLink } from "@/lib/config";
 import { normalizeExternalUrl } from "@/lib/url";
 import { useSiteSettings } from "@/lib/settings/SiteSettingsContext";
@@ -15,6 +16,13 @@ import { cn } from "@/lib/utils";
 export default function Contact() {
   const { t, locale, dir } = useI18n();
   const settings = useSiteSettings();
+
+  useDocumentMeta({
+    title: `${t.contact.title} | SANTRAC`,
+    description: t.contact.subtitle,
+    canonicalPath: "/contact",
+  });
+
   const waHref = whatsappLink(undefined, settings.whatsappNumber);
   const address = locale === "ar" ? settings.addressAr : settings.addressEn;
   const hours = locale === "ar" ? settings.hoursAr : settings.hoursEn;

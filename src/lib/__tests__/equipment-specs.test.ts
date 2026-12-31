@@ -5,6 +5,7 @@ import {
   extractCapacity,
   extractLiftHeight,
   extractPowerType,
+  hasAmbiguousMeasurementSpec,
   formatCapacity,
   formatLiftHeight,
 } from "@/lib/equipment-specs";
@@ -21,9 +22,9 @@ describe("parseCapacityKg", () => {
     expect(parseCapacityKg("4500kg")).toBe(4500);
   });
 
-  it("falls back to a magnitude heuristic when no unit is given", () => {
-    expect(parseCapacityKg("4.5")).toBe(4500); // small number -> tonnes
-    expect(parseCapacityKg("4500")).toBe(4500); // large number -> already kg
+  it("never infers a unit from magnitude — a bare number is ambiguous, not guessed", () => {
+    expect(parseCapacityKg("4.5")).toBeNull();
+    expect(parseCapacityKg("4500")).toBeNull();
   });
 
   it("returns null (unknown) for an unrecognized unit, never 0", () => {
@@ -44,9 +45,9 @@ describe("parseLiftHeightMm", () => {
     expect(parseLiftHeightMm("13500mm")).toBe(13500);
   });
 
-  it("uses the magnitude heuristic without a unit", () => {
-    expect(parseLiftHeightMm("13.5")).toBe(13500);
-    expect(parseLiftHeightMm("13500")).toBe(13500);
+  it("never infers a unit from magnitude without one given", () => {
+    expect(parseLiftHeightMm("13.5")).toBeNull();
+    expect(parseLiftHeightMm("13500")).toBeNull();
   });
 });
 
@@ -62,9 +63,13 @@ describe("extractCapacity / extractLiftHeight", () => {
     expect(extractLiftHeight(null)).toBeNull();
   });
 
-  it("still returns the raw value when the unit can't be parsed", () => {
-    const spec = extractCapacity({ Capacity: "heavy duty" });
-    expect(spec).toEqual({ key: "Capacity", raw: "heavy duty", valueKg: undefined });
+  it("still returns the raw value when the unit can't be parsed (unitless or unrecognized)", () => {
+    expect(extractCapacity({ Capacity: "heavy duty" })).toEqual({
+      key: "Capacity",
+      raw: "heavy duty",
+      valueKg: undefined,
+    });
+    expect(extractCapacity({ Capacity: "4.5" })).toEqual({ key: "Capacity", raw: "4.5", valueKg: undefined });
   });
 });
 
@@ -73,6 +78,22 @@ describe("extractPowerType", () => {
     expect(extractPowerType({ "Fuel Type": "Diesel" })).toBe("Diesel");
     expect(extractPowerType({ "Power Type": "Electric" })).toBe("Electric");
     expect(extractPowerType({ Mast: "3-stage" })).toBeNull();
+  });
+});
+
+describe("hasAmbiguousMeasurementSpec", () => {
+  it("flags a capacity/lift-height value with no explicit unit", () => {
+    expect(hasAmbiguousMeasurementSpec({ Capacity: "4.5" })).toBe(true);
+    expect(hasAmbiguousMeasurementSpec({ "Lift Height": "13.5" })).toBe(true);
+  });
+
+  it("does not flag a properly unitized value", () => {
+    expect(hasAmbiguousMeasurementSpec({ Capacity: "4.5 t" })).toBe(false);
+  });
+
+  it("does not flag equipment with no capacity/lift-height spec at all", () => {
+    expect(hasAmbiguousMeasurementSpec({ Mast: "3-stage" })).toBe(false);
+    expect(hasAmbiguousMeasurementSpec(null)).toBe(false);
   });
 });
 

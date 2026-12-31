@@ -1,4 +1,5 @@
 import { useI18n } from "@/lib/i18n";
+import { useDocumentMeta } from "@/hooks/useDocumentMeta";
 import { Container } from "@/components/ui/Container";
 import { Eyebrow } from "@/components/ui/Eyebrow";
 import { WhatsAppCta } from "@/components/site/WhatsAppCta";
@@ -37,6 +38,12 @@ export default function About() {
     locale === "ar"
       ? "سانتراك شركة مصرية متخصصة في المعدات الثقيلة والصناعية المستعملة."
       : "SANTRAC is an Egyptian company specializing in used heavy and industrial equipment.";
+
+  useDocumentMeta({
+    title: `${t.about.title} | SANTRAC`,
+    description: intro,
+    canonicalPath: "/about",
+  });
 
   const body =
     locale === "ar"

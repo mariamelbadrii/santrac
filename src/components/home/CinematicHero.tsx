@@ -40,7 +40,7 @@ function AnimatedHeadline({ text }: { text: string }) {
   );
 }
 
-export function CinematicHero() {
+export function CinematicHero({ heroImage }: { heroImage?: string | null }) {
   const { t } = useI18n();
   const reduceMotion = useReducedMotion();
   const ref = useRef<HTMLDivElement>(null);
@@ -94,14 +94,34 @@ export function CinematicHero() {
         className="absolute inset-x-0 top-0 h-px bg-gradient-to-r from-transparent via-brand-500/70 to-transparent"
       />
 
-      {/* Layer 3 — oversized forklift silhouette, nearest, moves fastest */}
-      <motion.div
-        aria-hidden="true"
-        style={reduceMotion ? undefined : { y: iconY, scale: iconScale }}
-        className="pointer-events-none absolute -end-24 bottom-0 hidden lg:block"
-      >
-        <Forklift className="h-[620px] w-[620px] text-white/[0.06]" strokeWidth={0.55} />
-      </motion.div>
+      {/* Layer 3 — real equipment photography when available (an established
+          dealer shows its stock, not an abstract icon); a restrained
+          silhouette is the fallback before any photo exists. */}
+      {heroImage ? (
+        <motion.div
+          aria-hidden="true"
+          initial={{ opacity: 0, scale: 1.04 }}
+          animate={{ opacity: 1, scale: 1 }}
+          transition={{ duration: 1.1, ease: EASE_OUT, delay: 0.3 }}
+          style={reduceMotion ? undefined : { y: iconY }}
+          className="pointer-events-none absolute -end-10 bottom-0 hidden h-[78%] w-[52%] overflow-hidden rounded-t-lg sm:block lg:-end-16"
+        >
+          <div className="absolute inset-0 bg-gradient-to-t from-ink-950 via-ink-950/10 to-transparent" />
+          <img
+            src={heroImage}
+            alt=""
+            className="h-full w-full object-cover object-center opacity-80"
+          />
+        </motion.div>
+      ) : (
+        <motion.div
+          aria-hidden="true"
+          style={reduceMotion ? undefined : { y: iconY, scale: iconScale }}
+          className="pointer-events-none absolute -end-24 bottom-0 hidden lg:block"
+        >
+          <Forklift className="h-[620px] w-[620px] text-white/[0.06]" strokeWidth={0.55} />
+        </motion.div>
+      )}
 
       {/* Foreground content */}
       <motion.div

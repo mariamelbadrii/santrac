@@ -1,4 +1,5 @@
 import { useI18n } from "@/lib/i18n";
+import { useDocumentMeta } from "@/hooks/useDocumentMeta";
 import { Container } from "@/components/ui/Container";
 import { Eyebrow } from "@/components/ui/Eyebrow";
 import { WhatsAppCta } from "@/components/site/WhatsAppCta";
@@ -51,6 +52,12 @@ const services = [
 
 export default function Services() {
   const { t, locale } = useI18n();
+
+  useDocumentMeta({
+    title: `${t.services.title} | SANTRAC`,
+    description: t.services.subtitle,
+    canonicalPath: "/services",
+  });
 
   return (
     <div>

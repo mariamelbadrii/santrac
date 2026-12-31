@@ -27,12 +27,17 @@ export function formatPrice(
 // flagged as an unverified reference label (model_is_reference) — pass the
 // already-localized category name where you have one (see localizeCategory
 // below); omitting it just keeps showing brand + model as before.
+// `capacityLabel` (e.g. "4.5 t", from formatCapacity — only ever a value
+// parsed from an *explicit* unit, never guessed) is woven into that
+// fallback title too, e.g. "TCM 4.5 t Forklift", since a verified capacity
+// is useful customer-facing information even when the model number isn't.
 export function equipmentTitle(
   equipment: Pick<EquipmentRow, "brand" | "model" | "model_is_reference">,
   localizedCategory?: string,
+  capacityLabel?: string,
 ): string {
   if (equipment.model_is_reference && localizedCategory) {
-    return `${equipment.brand} ${localizedCategory}`.trim();
+    return [equipment.brand, capacityLabel, localizedCategory].filter(Boolean).join(" ");
   }
   return `${equipment.brand} ${equipment.model}`.trim();
 }
@@ -106,8 +111,9 @@ export function buildEquipmentWhatsAppMessage(
   equipment: Pick<EquipmentRow, "brand" | "model" | "model_is_reference" | "year" | "slug">,
   localizedCategory: string,
   locale: "en" | "ar",
+  capacityLabel?: string,
 ): string {
-  const title = equipmentTitle(equipment, localizedCategory);
+  const title = equipmentTitle(equipment, localizedCategory, capacityLabel);
   const withYear = equipment.year ? `${equipment.year} ${title}` : title;
   const url = publicEquipmentUrl(equipment.slug);
 

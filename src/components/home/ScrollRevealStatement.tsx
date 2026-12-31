@@ -38,7 +38,7 @@ export function ScrollRevealStatement({ words }: ScrollRevealStatementProps) {
   });
 
   return (
-    <div ref={ref} className="relative h-[220vh] bg-ink-950">
+    <div ref={ref} className="relative h-[130vh] bg-ink-950 sm:h-[150vh]">
       <div className="sticky top-0 flex h-screen items-center justify-center overflow-hidden px-6">
         <p className="max-w-4xl text-center text-display-md font-display font-bold leading-snug">
           {words.map((word, i) => {

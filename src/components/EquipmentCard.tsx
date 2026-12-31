@@ -28,10 +28,11 @@ export function EquipmentCard({ equipment }: { equipment: EquipmentRow }) {
   const ArrowIcon = dir === "rtl" ? ArrowLeft : ArrowRight;
   const category = localizeCategory(equipment.category, categoryTypes, locale);
   const location = localizeLocation(equipment.location, locale);
-  const title = equipmentTitle(equipment, category);
-  const referenceLabel = equipmentReferenceLabel(equipment, locale);
   const capacity = extractCapacity(equipment.specifications);
   const liftHeight = extractLiftHeight(equipment.specifications);
+  const capacityLabel = capacity?.valueKg !== undefined ? formatCapacity(capacity, locale) : undefined;
+  const title = equipmentTitle(equipment, category, capacityLabel);
+  const referenceLabel = equipmentReferenceLabel(equipment, locale);
 
   return (
     <Link

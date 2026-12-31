@@ -69,6 +69,11 @@ export interface LeadRow {
   utm_campaign: string | null;
   utm_term: string | null;
   utm_content: string | null;
+  honeypot: string | null;
+  idempotency_key: string | null;
+  is_suspicious: boolean;
+  is_spam: boolean;
+  archived: boolean;
   created_at: string;
 }
 
@@ -117,9 +122,17 @@ export interface Database {
       };
       leads: {
         Row: LeadRow;
-        Insert: Omit<LeadRow, "id" | "created_at" | "status"> & {
+        Insert: Omit<
+          LeadRow,
+          "id" | "created_at" | "status" | "honeypot" | "idempotency_key" | "is_suspicious" | "is_spam" | "archived"
+        > & {
           id?: string;
           status?: LeadStatus;
+          honeypot?: string | null;
+          idempotency_key?: string | null;
+          is_suspicious?: boolean;
+          is_spam?: boolean;
+          archived?: boolean;
         };
         Update: Partial<LeadRow>;
         Relationships: [];

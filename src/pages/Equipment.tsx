@@ -13,6 +13,7 @@ import { Button } from "@/components/ui/Button";
 import { Container } from "@/components/ui/Container";
 import { Eyebrow } from "@/components/ui/Eyebrow";
 import { trackEvent } from "@/lib/analytics";
+import { useDocumentMeta } from "@/hooks/useDocumentMeta";
 import { cn } from "@/lib/utils";
 import { Reveal } from "@/components/motion/Reveal";
 import { Stagger, StaggerItem } from "@/components/motion/Stagger";
@@ -70,6 +71,12 @@ export default function Equipment() {
     else next.delete(key);
     setSearchParams(next, { replace: false });
   };
+
+  useDocumentMeta({
+    title: `${t.equipment.title} | SANTRAC`,
+    description: t.equipment.subtitle,
+    canonicalPath: "/equipment",
+  });
 
   useEffect(() => {
     trackEvent("PageView", { page: "equipment" });

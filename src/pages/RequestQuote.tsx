@@ -9,6 +9,8 @@ import {
   equipmentTitle,
   localizeCategory,
 } from "@/lib/display";
+import { extractCapacity, formatCapacity } from "@/lib/equipment-specs";
+import { useDocumentMeta } from "@/hooks/useDocumentMeta";
 import { RequestQuoteForm } from "@/components/RequestQuoteForm";
 import { Container } from "@/components/ui/Container";
 import { Eyebrow } from "@/components/ui/Eyebrow";
@@ -33,6 +35,12 @@ export default function RequestQuote() {
   const [searchParams] = useSearchParams();
   const state = (routerLocation.state ?? {}) as LocationState;
 
+  useDocumentMeta({
+    title: `${t.requestQuote.title} | SANTRAC`,
+    description: t.requestQuote.subtitle,
+    canonicalPath: "/request-quote",
+  });
+
   // The ?equipment=<slug> param is what makes a quote link shareable and
   // survivable on refresh/new tab — router `state` (used when navigating
   // in-app from the detail page) is kept as a fallback for compatibility,
@@ -42,13 +50,16 @@ export default function RequestQuote() {
   const { types: categoryTypes } = useEquipmentTypes();
 
   const resolvedCategory = equipment ? localizeCategory(equipment.category, categoryTypes, locale) : "";
-  const resolvedTitle = equipment ? equipmentTitle(equipment, resolvedCategory) : undefined;
+  const resolvedCapacity = equipment ? extractCapacity(equipment.specifications) : null;
+  const resolvedCapacityLabel =
+    resolvedCapacity?.valueKg !== undefined ? formatCapacity(resolvedCapacity, locale) : undefined;
+  const resolvedTitle = equipment ? equipmentTitle(equipment, resolvedCategory, resolvedCapacityLabel) : undefined;
   const referenceLabel = equipment ? equipmentReferenceLabel(equipment, locale) : null;
 
   const equipmentId = equipment?.id ?? state.equipmentId;
   const prefillEquipmentNeed = resolvedTitle ?? state.equipmentNeed;
   const whatsappMessage = equipment
-    ? buildEquipmentWhatsAppMessage(equipment, resolvedCategory, locale)
+    ? buildEquipmentWhatsAppMessage(equipment, resolvedCategory, locale, resolvedCapacityLabel)
     : undefined;
 
   return (

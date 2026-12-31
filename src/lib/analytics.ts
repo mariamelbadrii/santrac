@@ -18,10 +18,26 @@ interface QueuedEvent {
 
 const queue: QueuedEvent[] = [];
 
+// Guards against the exact same event firing twice in immediate succession
+// (observed in dev under React 18 StrictMode's double-invoked effects, but
+// just as real for any accidental double-dispatch in production) without
+// suppressing a genuine repeat of the same event type minutes apart.
+let lastEventSignature: string | null = null;
+let lastEventAt = 0;
+const DEDUPE_WINDOW_MS = 1000;
+
 // Minimal event dispatcher. Real GA4 (gtag) / Meta Pixel (fbq) scripts are
 // only loaded when their IDs are configured, so nothing fires until the
 // business confirms real tracking IDs.
 export function trackEvent(event: AnalyticsEvent, params?: EventParams): void {
+  const signature = `${event}:${JSON.stringify(params ?? {})}`;
+  const now = Date.now();
+  if (signature === lastEventSignature && now - lastEventAt < DEDUPE_WINDOW_MS) {
+    return;
+  }
+  lastEventSignature = signature;
+  lastEventAt = now;
+
   queue.push({ event, params, at: new Date().toISOString() });
 
   if (typeof window === "undefined") return;

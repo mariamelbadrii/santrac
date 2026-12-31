@@ -19,6 +19,18 @@ describe("equipmentTitle", () => {
       "TCM TCM 6",
     );
   });
+
+  it("weaves a verified capacity label into the reference-listing title", () => {
+    expect(
+      equipmentTitle({ brand: "TCM", model: "TCM 6", model_is_reference: true }, "Forklift", "4.5 t"),
+    ).toBe("TCM 4.5 t Forklift");
+  });
+
+  it("ignores a capacity label for verified listings (never changes a real model title)", () => {
+    expect(
+      equipmentTitle({ brand: "JCB", model: "535-140", model_is_reference: false }, "Telehandler", "4 t"),
+    ).toBe("JCB 535-140");
+  });
 });
 
 describe("equipmentReferenceLabel", () => {

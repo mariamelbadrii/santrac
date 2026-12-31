@@ -25,6 +25,7 @@ const AdminInventoryEdit = lazy(() => import("@/pages/admin/AdminInventoryEdit")
 const AdminLeads = lazy(() => import("@/pages/admin/AdminLeads"));
 const AdminSettings = lazy(() => import("@/pages/admin/AdminSettings"));
 const AdminCategories = lazy(() => import("@/pages/admin/AdminCategories"));
+const AdminDataQuality = lazy(() => import("@/pages/admin/AdminDataQuality"));
 
 export default function App() {
   return (
@@ -54,6 +55,7 @@ export default function App() {
                       <Route path="inventory/new" element={<AdminInventoryNew />} />
                       <Route path="inventory/:id/edit" element={<AdminInventoryEdit />} />
                       <Route path="categories" element={<AdminCategories />} />
+                      <Route path="data-quality" element={<AdminDataQuality />} />
                       <Route path="leads" element={<AdminLeads />} />
                       <Route path="settings" element={<AdminSettings />} />
                     </Route>

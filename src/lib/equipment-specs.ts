@@ -1,8 +1,11 @@
-// Recognizes common spec keys (capacity, lift height) across unit
-// variations (kg/t, mm/m) without altering the raw specifications object
-// that's actually displayed — used only to extract comparable numbers for
-// filtering and for pulling capacity/lift height out as distinct fields.
-// Unrecognized units or missing values return null ("unknown"), never 0.
+// Recognizes common spec keys (capacity, lift height) across *explicit*
+// unit variations (kg/t, mm/m) without altering the raw specifications
+// object that's actually displayed — used only to extract comparable
+// numbers for filtering and for pulling capacity/lift height out as
+// distinct fields. A value with no explicit unit, or an unrecognized unit,
+// is treated as ambiguous (unknown) rather than guessed at by magnitude —
+// it's still shown (via its raw text) but excluded from numeric filtering,
+// and surfaced to admins as needing a unit added (see data-quality.ts).
 
 const CAPACITY_KEY_RE = /capacity/i;
 const LIFT_HEIGHT_KEY_RE = /lift.*height|height.*lift|mast.*height|max(imum)?.*height/i;
@@ -25,7 +28,6 @@ function parseMeasurement(
   smallUnitWords: string[],
   bigUnitWords: string[],
   factor: number,
-  magnitudeThreshold: number,
 ): number | null {
   const trimmed = raw.trim();
   const match = trimmed.match(/-?\d+(?:\.\d+)?/);
@@ -36,12 +38,13 @@ function parseMeasurement(
   const unitText = trimmed.slice(match.index + match[0].length).trim().toLowerCase();
   if (bigUnitWords.includes(unitText)) return num;
   if (smallUnitWords.includes(unitText)) return num * factor;
-  if (unitText === "") return num < magnitudeThreshold ? num * factor : num;
-  return null; // an unrecognized unit (e.g. "ft") is ambiguous, not unknown-as-zero
+  // No unit, or a unit we don't recognize (e.g. "ft") — ambiguous, not
+  // guessed at by magnitude. Never silently assumed to be tonnes/meters.
+  return null;
 }
 
 export function parseCapacityKg(value: string): number | null {
-  return parseMeasurement(value, ["t", "ton", "tons", "tonne", "tonnes"], ["kg", "kgs"], 1000, 50);
+  return parseMeasurement(value, ["t", "ton", "tons", "tonne", "tonnes"], ["kg", "kgs"], 1000);
 }
 
 export function parseLiftHeightMm(value: string): number | null {
@@ -50,7 +53,6 @@ export function parseLiftHeightMm(value: string): number | null {
     ["m", "meter", "meters", "metre", "metres"],
     ["mm", "millimeter", "millimeters", "millimetre", "millimetres"],
     1000,
-    50,
   );
 }
 
@@ -80,6 +82,16 @@ export function extractLiftHeight(specifications: SpecRecord | null | undefined)
   if (!found) return null;
   const valueMm = parseLiftHeightMm(found.value) ?? undefined;
   return { key: found.key, raw: found.value, valueMm };
+}
+
+// True when a capacity/lift-height spec exists but couldn't be parsed
+// (no explicit, recognized unit) — the kind of record the admin data
+// quality report surfaces for manual review, per "flag ambiguous
+// specifications for manual review" rather than guessing a unit.
+export function hasAmbiguousMeasurementSpec(specifications: SpecRecord | null | undefined): boolean {
+  const capacity = extractCapacity(specifications);
+  const liftHeight = extractLiftHeight(specifications);
+  return (capacity !== null && capacity.valueKg === undefined) || (liftHeight !== null && liftHeight.valueMm === undefined);
 }
 
 // Formats an extracted capacity for display, preferring a clean "4.5 t"

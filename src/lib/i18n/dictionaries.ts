@@ -27,6 +27,9 @@ export interface Dictionary {
     aboutCta: string;
     assistanceTitle: string;
     assistanceBody: string;
+    showroomEyebrow: string;
+    showroomTitle: string;
+    getDirections: string;
   };
   equipment: {
     eyebrow: string;
@@ -76,6 +79,7 @@ export interface Dictionary {
     capacity: string;
     liftHeight: string;
     reference: string;
+    relatedTitle: string;
   };
   services: {
     eyebrow: string;
@@ -135,11 +139,11 @@ export const dictionaries: Record<Locale, Dictionary> = {
       getInTouch: "Get in Touch",
     },
     home: {
-      eyebrow: "HEAVY & INDUSTRIAL EQUIPMENT",
-      title: "Equipment you can rely on.",
+      eyebrow: "USED INDUSTRIAL EQUIPMENT",
+      title: "Used Forklifts and Telehandlers in Egypt.",
       subtitle:
-        "Explore SANTRAC's available equipment and speak directly with our team to find the right machine for your operation.",
-      ctaPrimary: "View Equipment",
+        "Browse available machines in 10th of Ramadan City and arrange an inspection with our team.",
+      ctaPrimary: "Browse Equipment",
       ctaSecondary: "Request a Quote",
       whySantrac: "Why SANTRAC",
       featured: "Featured Equipment",
@@ -151,6 +155,9 @@ export const dictionaries: Record<Locale, Dictionary> = {
       aboutCta: "Learn more about us",
       assistanceTitle: "Need help choosing the right equipment?",
       assistanceBody: "Message our team directly on WhatsApp — we'll help you find the right machine.",
+      showroomEyebrow: "Showroom",
+      showroomTitle: "See the equipment in person",
+      getDirections: "Get directions",
     },
     equipment: {
       eyebrow: "Catalogue",
@@ -200,6 +207,7 @@ export const dictionaries: Record<Locale, Dictionary> = {
       capacity: "Rated capacity",
       liftHeight: "Lift height",
       reference: "Reference",
+      relatedTitle: "You may also like",
     },
     services: {
       eyebrow: "What We Offer",
@@ -257,9 +265,9 @@ export const dictionaries: Record<Locale, Dictionary> = {
       getInTouch: "تواصل معنا",
     },
     home: {
-      eyebrow: "معدات ثقيلة وصناعية",
-      title: "معدات يمكنك الاعتماد عليها.",
-      subtitle: "تصفح معدات سانتراك المتوفرة وتحدث مباشرة مع فريقنا لاختيار المعدة المناسبة لعملك.",
+      eyebrow: "معدات صناعية مستعملة",
+      title: "رافعات شوكية وتلي هاندلر مستعملة في مصر.",
+      subtitle: "تصفح المعدات المتوفرة في مدينة العاشر من رمضان ورتّب معاينة مع فريقنا.",
       ctaPrimary: "تصفح المعدات",
       ctaSecondary: "اطلب عرض سعر",
       whySantrac: "لماذا سانتراك",
@@ -272,6 +280,9 @@ export const dictionaries: Record<Locale, Dictionary> = {
       aboutCta: "المزيد عنا",
       assistanceTitle: "تحتاج مساعدة في اختيار المعدة المناسبة؟",
       assistanceBody: "راسل فريقنا مباشرة عبر واتساب وسنساعدك في إيجاد المعدة المناسبة.",
+      showroomEyebrow: "المعرض",
+      showroomTitle: "شاهد المعدات عن قرب",
+      getDirections: "احصل على الاتجاهات",
     },
     equipment: {
       eyebrow: "الفهرس",
@@ -321,6 +332,7 @@ export const dictionaries: Record<Locale, Dictionary> = {
       capacity: "الحمولة المقررة",
       liftHeight: "ارتفاع الرفع",
       reference: "الرقم المرجعي",
+      relatedTitle: "قد يعجبك أيضًا",
     },
     services: {
       eyebrow: "ما نقدمه",

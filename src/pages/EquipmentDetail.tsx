@@ -3,7 +3,7 @@ import { Link, useParams } from "react-router-dom";
 import { ArrowLeft, ArrowRight } from "lucide-react";
 import { AnimatePresence, motion } from "framer-motion";
 import { useI18n } from "@/lib/i18n";
-import { useEquipmentBySlug } from "@/hooks/useEquipmentList";
+import { useEquipmentBySlug, useEquipmentList } from "@/hooks/useEquipmentList";
 import { useEquipmentTypes } from "@/hooks/useEquipmentTypes";
 import {
   displayOrDash,
@@ -22,11 +22,14 @@ import {
 } from "@/lib/equipment-specs";
 import { localizeSpecKey, localizeSpecValue } from "@/lib/i18n/spec-keys";
 import { WhatsAppCta } from "@/components/site/WhatsAppCta";
+import { EquipmentCard } from "@/components/EquipmentCard";
 import { Container } from "@/components/ui/Container";
 import { Badge } from "@/components/ui/Badge";
 import { Bdi } from "@/components/ui/Bdi";
 import { Reveal } from "@/components/motion/Reveal";
+import { Stagger, StaggerItem } from "@/components/motion/Stagger";
 import { trackEvent } from "@/lib/analytics";
+import { useDocumentMeta } from "@/hooks/useDocumentMeta";
 import { cn } from "@/lib/utils";
 
 // `uppercase` + letterspacing is a Latin-typography convention — Arabic
@@ -40,6 +43,7 @@ export default function EquipmentDetail() {
   const { slug } = useParams<{ slug: string }>();
   const { t, locale, dir } = useI18n();
   const { equipment, loading } = useEquipmentBySlug(slug);
+  const { equipment: allEquipment } = useEquipmentList();
   const { types: categoryTypes } = useEquipmentTypes();
   const [activeImage, setActiveImage] = useState(0);
   const BackIcon = dir === "rtl" ? ArrowRight : ArrowLeft;
@@ -47,6 +51,40 @@ export default function EquipmentDetail() {
   useEffect(() => {
     if (equipment) trackEvent("ViewContent", { equipment_id: equipment.id });
   }, [equipment]);
+
+  // Called unconditionally (before the loading/not-found early returns
+  // below) per the rules of hooks — structured data/description fall back
+  // to generic catalogue copy until the listing itself has loaded.
+  useDocumentMeta({
+    title: equipment
+      ? `${equipmentTitle(equipment, localizeCategory(equipment.category, categoryTypes, locale))} | SANTRAC`
+      : t.equipment.title,
+    description:
+      (equipment && (locale === "ar" ? equipment.description_ar : equipment.description_en)) ||
+      t.equipment.subtitle,
+    canonicalPath: slug ? `/equipment/${slug}` : "/equipment",
+    structuredData: equipment
+      ? {
+          "@context": "https://schema.org",
+          "@type": "Product",
+          name: equipmentTitle(equipment, localizeCategory(equipment.category, categoryTypes, locale)),
+          brand: { "@type": "Brand", name: equipment.brand },
+          category: equipment.category,
+          ...(equipment.main_image ? { image: equipment.main_image } : {}),
+          offers: {
+            "@type": "Offer",
+            priceCurrency: "EGP",
+            availability:
+              equipment.availability === "sold"
+                ? "https://schema.org/SoldOut"
+                : "https://schema.org/InStock",
+            ...(equipment.price_mode === "fixed" && equipment.price !== null
+              ? { price: equipment.price }
+              : {}),
+          },
+        }
+      : undefined,
+  });
 
   if (loading) {
     return (
@@ -83,16 +121,20 @@ export default function EquipmentDetail() {
   const bestSuitedFor = locale === "ar" ? equipment.best_suited_for_ar : equipment.best_suited_for_en;
   const category = localizeCategory(equipment.category, categoryTypes, locale);
   const location = localizeLocation(equipment.location, locale);
-  const title = equipmentTitle(equipment, category);
-  const referenceLabel = equipmentReferenceLabel(equipment, locale);
-  const whatsappMessage = buildEquipmentWhatsAppMessage(equipment, category, locale);
   const capacity = extractCapacity(equipment.specifications);
   const liftHeight = extractLiftHeight(equipment.specifications);
+  const capacityLabel = capacity?.valueKg !== undefined ? formatCapacity(capacity, locale) : undefined;
+  const title = equipmentTitle(equipment, category, capacityLabel);
+  const referenceLabel = equipmentReferenceLabel(equipment, locale);
+  const whatsappMessage = buildEquipmentWhatsAppMessage(equipment, category, locale, capacityLabel);
   // Capacity/lift height are pulled out as distinct fields above, so they
   // aren't repeated in the generic specifications table below.
   const otherSpecEntries = specEntries.filter(
     ([key]) => key !== capacity?.key && key !== liftHeight?.key,
   );
+  const related = allEquipment
+    .filter((item) => item.id !== equipment.id && item.category === equipment.category)
+    .slice(0, 3);
 
   return (
     <Container className="py-8 sm:py-12">
@@ -250,6 +292,23 @@ export default function EquipmentDetail() {
           )}
         </Reveal>
       </div>
+
+      {related.length > 0 && (
+        <Reveal delay={0.2}>
+          <div className="mt-16 border-t border-ink-100 pt-10">
+            <h2 className={sectionLabelClass(dir, "text-sm font-semibold text-ink-500")}>
+              {t.equipmentDetail.relatedTitle}
+            </h2>
+            <Stagger className="mt-5 grid gap-6 sm:grid-cols-2 lg:grid-cols-3">
+              {related.map((item) => (
+                <StaggerItem key={item.id}>
+                  <EquipmentCard equipment={item} />
+                </StaggerItem>
+              ))}
+            </Stagger>
+          </div>
+        </Reveal>
+      )}
     </Container>
   );
 }
