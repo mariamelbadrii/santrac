@@ -19,6 +19,7 @@ import {
   extractLiftHeight,
   formatCapacity,
   formatLiftHeight,
+  findRelatedEquipment,
 } from "@/lib/equipment-specs";
 import { localizeSpecKey, localizeSpecValue } from "@/lib/i18n/spec-keys";
 import { WhatsAppCta } from "@/components/site/WhatsAppCta";
@@ -132,9 +133,7 @@ export default function EquipmentDetail() {
   const otherSpecEntries = specEntries.filter(
     ([key]) => key !== capacity?.key && key !== liftHeight?.key,
   );
-  const related = allEquipment
-    .filter((item) => item.id !== equipment.id && item.category === equipment.category)
-    .slice(0, 3);
+  const related = findRelatedEquipment(equipment, allEquipment, 3);
 
   return (
     <Container className="py-8 sm:py-12">
@@ -223,6 +222,15 @@ export default function EquipmentDetail() {
             >
               {t.equipmentDetail.requestQuote}
             </Link>
+            {equipment.availability !== "sold" && (
+              <Link
+                to={`/request-quote?equipment=${encodeURIComponent(equipment.slug)}&intent=inspection`}
+                state={{ equipmentId: equipment.id, equipmentNeed: title }}
+                className="inline-flex h-12 items-center justify-center rounded border border-ink-200 px-7 text-sm font-semibold text-ink-900 transition-colors duration-150 hover:bg-ink-50"
+              >
+                {t.equipmentDetail.requestInspection}
+              </Link>
+            )}
             <WhatsAppCta message={whatsappMessage} />
           </div>
 

@@ -30,12 +30,17 @@ const statusTone: Record<LeadStatus, "brand" | "neutral" | "success" | "warning"
 };
 
 type DateFilter = "" | "today" | "7d" | "30d";
+type TypeFilter = "" | "inspection" | "quote";
 
 function formatDate(iso: string) {
   return new Date(iso).toLocaleString(undefined, {
     dateStyle: "medium",
     timeStyle: "short",
   });
+}
+
+function formatVisitDate(iso: string) {
+  return new Date(`${iso}T00:00:00`).toLocaleDateString(undefined, { dateStyle: "medium" });
 }
 
 function matchesDateFilter(iso: string, filter: DateFilter): boolean {
@@ -56,6 +61,7 @@ export default function AdminLeads() {
   const [statusFilter, setStatusFilter] = useState<LeadStatus | "">("");
   const [sourceFilter, setSourceFilter] = useState("");
   const [dateFilter, setDateFilter] = useState<DateFilter>("");
+  const [typeFilter, setTypeFilter] = useState<TypeFilter>("");
   const [showArchived, setShowArchived] = useState(false);
 
   const fetchLeads = () => {
@@ -124,16 +130,19 @@ export default function AdminLeads() {
       const matchesStatus = !statusFilter || lead.status === statusFilter;
       const matchesSource = !sourceFilter || lead.source === sourceFilter;
       const matchesDate = matchesDateFilter(lead.created_at, dateFilter);
-      return matchesSearch && matchesStatus && matchesSource && matchesDate;
+      const matchesType =
+        !typeFilter || (typeFilter === "inspection" ? lead.is_inspection_request : !lead.is_inspection_request);
+      return matchesSearch && matchesStatus && matchesSource && matchesDate && matchesType;
     });
-  }, [leads, search, statusFilter, sourceFilter, dateFilter, showArchived]);
+  }, [leads, search, statusFilter, sourceFilter, dateFilter, typeFilter, showArchived]);
 
-  const hasActiveFilters = Boolean(search || statusFilter || sourceFilter || dateFilter || showArchived);
+  const hasActiveFilters = Boolean(search || statusFilter || sourceFilter || dateFilter || typeFilter || showArchived);
   const clearFilters = () => {
     setSearch("");
     setStatusFilter("");
     setSourceFilter("");
     setDateFilter("");
+    setTypeFilter("");
     setShowArchived(false);
   };
 
@@ -210,6 +219,21 @@ export default function AdminLeads() {
             <option value="30d">Last 30 days</option>
           </Select>
         </div>
+        <div>
+          <label htmlFor="lead-type-filter" className="mb-1 block text-xs font-medium text-ink-600">
+            Type
+          </label>
+          <Select
+            id="lead-type-filter"
+            className="w-auto"
+            value={typeFilter}
+            onChange={(e) => setTypeFilter(e.target.value as TypeFilter)}
+          >
+            <option value="">All</option>
+            <option value="inspection">Inspection requests</option>
+            <option value="quote">Quote requests</option>
+          </Select>
+        </div>
         <label className="flex h-11 items-center gap-2 text-sm text-ink-700">
           <input type="checkbox" checked={showArchived} onChange={(e) => setShowArchived(e.target.checked)} />
           Show archived
@@ -262,6 +286,7 @@ export default function AdminLeads() {
                     <div className="flex flex-wrap items-center gap-2">
                       <p className="font-semibold text-ink-900">{lead.full_name}</p>
                       <Badge tone={statusTone[lead.status]}>{lead.status}</Badge>
+                      {lead.is_inspection_request && <Badge tone="brand">Inspection</Badge>}
                       {lead.is_suspicious && <Badge tone="warning">Suspicious</Badge>}
                       {lead.is_spam && <Badge tone="neutral">Spam</Badge>}
                       {lead.archived && <Badge tone="neutral">Archived</Badge>}
@@ -342,6 +367,14 @@ export default function AdminLeads() {
                     <dt className="text-xs text-ink-400">Location</dt>
                     <dd className="text-ink-800">{lead.location}</dd>
                   </div>
+                  {lead.is_inspection_request && (
+                    <div>
+                      <dt className="text-xs text-ink-400">Preferred visit date</dt>
+                      <dd className="text-ink-800">
+                        {lead.preferred_visit_date ? formatVisitDate(lead.preferred_visit_date) : "Not specified"}
+                      </dd>
+                    </div>
+                  )}
                   <div className="col-span-2 sm:col-span-4">
                     <dt className="text-xs text-ink-400">Equipment requested</dt>
                     <dd className="text-ink-800">{lead.equipment_need}</dd>

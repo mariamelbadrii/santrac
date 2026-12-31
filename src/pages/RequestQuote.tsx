@@ -34,10 +34,11 @@ export default function RequestQuote() {
   const routerLocation = useLocation();
   const [searchParams] = useSearchParams();
   const state = (routerLocation.state ?? {}) as LocationState;
+  const inspectionIntent = searchParams.get("intent") === "inspection";
 
   useDocumentMeta({
-    title: `${t.requestQuote.title} | SANTRAC`,
-    description: t.requestQuote.subtitle,
+    title: `${inspectionIntent ? t.requestQuote.inspectionTitle : t.requestQuote.title} | SANTRAC`,
+    description: inspectionIntent ? t.requestQuote.inspectionSubtitle : t.requestQuote.subtitle,
     canonicalPath: "/request-quote",
   });
 
@@ -68,8 +69,12 @@ export default function RequestQuote() {
         <div className="max-w-xl">
           <Reveal>
             <Eyebrow>{t.nav.getInTouch}</Eyebrow>
-            <h1 className="mt-2 text-display-sm font-bold text-ink-900">{t.requestQuote.title}</h1>
-            <p className="mt-2 text-[0.9375rem] text-ink-500">{t.requestQuote.subtitle}</p>
+            <h1 className="mt-2 text-display-sm font-bold text-ink-900">
+              {inspectionIntent ? t.requestQuote.inspectionTitle : t.requestQuote.title}
+            </h1>
+            <p className="mt-2 text-[0.9375rem] text-ink-500">
+              {inspectionIntent ? t.requestQuote.inspectionSubtitle : t.requestQuote.subtitle}
+            </p>
           </Reveal>
 
           {slug && !loading && (
@@ -101,7 +106,7 @@ export default function RequestQuote() {
                     </div>
                   </div>
                   <Link
-                    to="/request-quote"
+                    to={inspectionIntent ? "/request-quote?intent=inspection" : "/request-quote"}
                     className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full text-ink-400 hover:bg-ink-100 hover:text-ink-700"
                     aria-label={t.requestQuote.changeEquipment}
                     title={t.requestQuote.changeEquipment}
@@ -118,7 +123,11 @@ export default function RequestQuote() {
           )}
 
           <Reveal delay={0.08} className="mt-8">
-            <RequestQuoteForm equipmentId={equipmentId} prefillEquipmentNeed={prefillEquipmentNeed} />
+            <RequestQuoteForm
+              equipmentId={equipmentId}
+              prefillEquipmentNeed={prefillEquipmentNeed}
+              inspectionIntent={inspectionIntent}
+            />
           </Reveal>
         </div>
 

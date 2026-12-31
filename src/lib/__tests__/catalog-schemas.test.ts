@@ -21,6 +21,30 @@ describe("leadSchema phone handling", () => {
   });
 });
 
+describe("leadSchema preferred_visit_date", () => {
+  const base = {
+    full_name: "Ahmed Test",
+    phone: "201012345678",
+    equipment_need: "A forklift",
+    location: "Cairo",
+  };
+
+  it("accepts an empty/omitted date", () => {
+    expect(leadSchema.safeParse(base).success).toBe(true);
+    expect(leadSchema.safeParse({ ...base, preferred_visit_date: "" }).success).toBe(true);
+  });
+
+  it("accepts today or a future date", () => {
+    const future = new Date(Date.now() + 7 * 24 * 60 * 60 * 1000).toISOString().slice(0, 10);
+    expect(leadSchema.safeParse({ ...base, preferred_visit_date: future }).success).toBe(true);
+  });
+
+  it("rejects a date in the past", () => {
+    const past = new Date(Date.now() - 7 * 24 * 60 * 60 * 1000).toISOString().slice(0, 10);
+    expect(leadSchema.safeParse({ ...base, preferred_visit_date: past }).success).toBe(false);
+  });
+});
+
 describe("equipmentSchema model_is_reference", () => {
   it("defaults to false when omitted", () => {
     const result = equipmentSchema.safeParse({

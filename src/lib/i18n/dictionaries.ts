@@ -74,6 +74,7 @@ export interface Dictionary {
     description: string;
     bestSuitedFor: string;
     requestQuote: string;
+    requestInspection: string;
     whatsapp: string;
     backToEquipment: string;
     capacity: string;
@@ -107,6 +108,12 @@ export interface Dictionary {
     error: string;
     whatsappPrompt: string;
     changeEquipment: string;
+    inspectionTitle: string;
+    inspectionSubtitle: string;
+    preferredVisitDate: string;
+    preferredVisitDateHint: string;
+    inspectionNotice: string;
+    submitInspection: string;
   };
   contact: {
     title: string;
@@ -202,6 +209,7 @@ export const dictionaries: Record<Locale, Dictionary> = {
       description: "Description",
       bestSuitedFor: "Best suited for",
       requestQuote: "Request a Quote",
+      requestInspection: "Request an Inspection",
       whatsapp: "WhatsApp",
       backToEquipment: "Back to Equipment",
       capacity: "Rated capacity",
@@ -235,6 +243,12 @@ export const dictionaries: Record<Locale, Dictionary> = {
       error: "Something went wrong. Please try again or contact us on WhatsApp.",
       whatsappPrompt: "Prefer WhatsApp? Message us directly.",
       changeEquipment: "Change",
+      inspectionTitle: "Request an Inspection",
+      inspectionSubtitle: "Tell us when suits you, and our team will confirm a visit to see the machine in person.",
+      preferredVisitDate: "Preferred visit date",
+      preferredVisitDateHint: "Optional — a day that works for you.",
+      inspectionNotice: "This is a request, not a confirmed appointment — our team will contact you to confirm the date and time.",
+      submitInspection: "Request Inspection",
     },
     contact: {
       title: "Contact",
@@ -327,6 +341,7 @@ export const dictionaries: Record<Locale, Dictionary> = {
       description: "الوصف",
       bestSuitedFor: "مناسب لـ",
       requestQuote: "اطلب عرض سعر",
+      requestInspection: "اطلب معاينة",
       whatsapp: "واتساب",
       backToEquipment: "العودة إلى المعدات",
       capacity: "الحمولة المقررة",
@@ -360,6 +375,12 @@ export const dictionaries: Record<Locale, Dictionary> = {
       error: "حدث خطأ ما. يرجى المحاولة مرة أخرى أو التواصل معنا عبر واتساب.",
       whatsappPrompt: "تفضل واتساب؟ راسلنا مباشرة.",
       changeEquipment: "تغيير",
+      inspectionTitle: "اطلب معاينة",
+      inspectionSubtitle: "أخبرنا بالوقت المناسب لك، وسيؤكد فريقنا زيارة لمعاينة المعدة شخصيًا.",
+      preferredVisitDate: "تاريخ الزيارة المفضل",
+      preferredVisitDateHint: "اختياري — يوم يناسبك.",
+      inspectionNotice: "هذا طلب وليس موعدًا مؤكدًا — سيتواصل معك فريقنا لتأكيد التاريخ والوقت.",
+      submitInspection: "اطلب المعاينة",
     },
     contact: {
       title: "تواصل معنا",

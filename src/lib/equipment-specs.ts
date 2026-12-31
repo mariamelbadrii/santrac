@@ -115,3 +115,54 @@ export function formatLiftHeight(spec: ExtractedSpec, locale: "en" | "ar"): stri
   }).format(meters);
   return locale === "ar" ? `${amount} م` : `${amount} m`;
 }
+
+type RelatedCandidate = {
+  id: string;
+  category: string;
+  status: string;
+  published: boolean;
+  availability: string;
+  specifications: SpecRecord;
+};
+
+// Same-category alternatives for the detail page's "You may also like" —
+// never a sold/archived/unpublished listing (defensive here even though
+// the public equipment query already excludes archived/unpublished, since
+// a still-published "sold" item is a normal state, see EquipmentActionsPanel's
+// "Mark Sold" action), ranked by availability (in stock before incoming)
+// then by how close the capacity is to the current listing's.
+export function findRelatedEquipment<T extends RelatedCandidate>(
+  current: Pick<RelatedCandidate, "id" | "category" | "specifications">,
+  candidates: T[],
+  limit = 3,
+): T[] {
+  const currentCapacity = extractCapacity(current.specifications)?.valueKg;
+  const availabilityRank = (item: T) => (item.availability === "in_stock" ? 0 : 1);
+
+  return candidates
+    .filter(
+      (item) =>
+        item.id !== current.id &&
+        item.category === current.category &&
+        item.published &&
+        item.status !== "archived" &&
+        item.status !== "sold" &&
+        item.availability !== "sold",
+    )
+    .sort((a, b) => {
+      const rankDiff = availabilityRank(a) - availabilityRank(b);
+      if (rankDiff !== 0) return rankDiff;
+
+      const aCapacity = extractCapacity(a.specifications)?.valueKg;
+      const bCapacity = extractCapacity(b.specifications)?.valueKg;
+      if (currentCapacity !== undefined && aCapacity !== undefined && bCapacity !== undefined) {
+        return Math.abs(aCapacity - currentCapacity) - Math.abs(bCapacity - currentCapacity);
+      }
+      // A candidate with a known capacity ranks above one with an unknown
+      // capacity when we actually have something to compare it against.
+      if (currentCapacity !== undefined && aCapacity !== undefined && bCapacity === undefined) return -1;
+      if (currentCapacity !== undefined && bCapacity !== undefined && aCapacity === undefined) return 1;
+      return 0;
+    })
+    .slice(0, limit);
+}

@@ -48,6 +48,8 @@ function makeLead(overrides: Partial<LeadRow> = {}): LeadRow {
     is_suspicious: false,
     is_spam: false,
     archived: false,
+    is_inspection_request: false,
+    preferred_visit_date: null,
     created_at: "2026-01-01T00:00:00Z",
     ...overrides,
   };
@@ -138,5 +140,19 @@ describe("AdminLeads", () => {
     expect(screen.getByText(/suspicious/i)).toBeInTheDocument();
     expect(screen.getByRole("button", { name: /mark spam/i })).toBeInTheDocument();
     expect(screen.getByRole("button", { name: /archive/i })).toBeInTheDocument();
+  });
+
+  it("shows the inspection intent and preferred visit date on the admin dashboard", async () => {
+    const lead = makeLead({
+      is_inspection_request: true,
+      preferred_visit_date: "2027-03-15",
+      phone: "201099990001",
+    });
+    fromMock.mockReturnValueOnce(makeBuilder({ data: [lead], error: null }));
+    await renderAdminLeads();
+
+    await waitFor(() => expect(screen.getByText("Ahmed Test")).toBeInTheDocument());
+    expect(screen.getByText(/^Inspection$/)).toBeInTheDocument();
+    expect(screen.getByText(/preferred visit date/i)).toBeInTheDocument();
   });
 });

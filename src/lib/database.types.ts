@@ -74,6 +74,8 @@ export interface LeadRow {
   is_suspicious: boolean;
   is_spam: boolean;
   archived: boolean;
+  is_inspection_request: boolean;
+  preferred_visit_date: string | null;
   created_at: string;
 }
 
@@ -124,7 +126,16 @@ export interface Database {
         Row: LeadRow;
         Insert: Omit<
           LeadRow,
-          "id" | "created_at" | "status" | "honeypot" | "idempotency_key" | "is_suspicious" | "is_spam" | "archived"
+          | "id"
+          | "created_at"
+          | "status"
+          | "honeypot"
+          | "idempotency_key"
+          | "is_suspicious"
+          | "is_spam"
+          | "archived"
+          | "is_inspection_request"
+          | "preferred_visit_date"
         > & {
           id?: string;
           status?: LeadStatus;
@@ -133,6 +144,8 @@ export interface Database {
           is_suspicious?: boolean;
           is_spam?: boolean;
           archived?: boolean;
+          is_inspection_request?: boolean;
+          preferred_visit_date?: string | null;
         };
         Update: Partial<LeadRow>;
         Relationships: [];

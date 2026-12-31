@@ -76,6 +76,20 @@ export const leadSchema = z.object({
   brand_model_preference: z.string().trim().optional().or(z.literal("")),
   additional_requirements: z.string().trim().optional().or(z.literal("")),
   equipment_id: z.string().uuid().optional(),
+  // Only meaningful for an inspection request - a preference the team
+  // still has to confirm, not a binding appointment, so it's optional and
+  // only checked against "not in the past" when provided.
+  preferred_visit_date: z
+    .string()
+    .optional()
+    .or(z.literal(""))
+    .refine((value) => {
+      if (!value) return true;
+      const today = new Date();
+      today.setHours(0, 0, 0, 0);
+      const parsed = new Date(value);
+      return !Number.isNaN(parsed.getTime()) && parsed >= today;
+    }, "Please choose today or a future date"),
   website: z.string().max(0, "").optional().or(z.literal("")),
 });
 

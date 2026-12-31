@@ -1,8 +1,15 @@
 # SANTRAC database
 
 This directory holds the SQL schema for SANTRAC's backend (Supabase /
-Lovable Cloud). No live project is connected in this environment yet — see
-the root-level chat summary for exactly what's needed to connect one.
+Lovable Cloud).
+
+**If a production project already exists with real inventory, leads, and an
+admin account** (the usual case from here on), do not follow "To connect a
+real backend" below — go straight to **`DEPLOYMENT.md`** in this directory,
+which starts by having you confirm exactly which migrations are already
+applied before touching anything. The "To connect a real backend" section
+further down is only for a brand-new, empty project with none of this schema
+yet.
 
 ## Migrations (apply in order)
 
@@ -41,15 +48,34 @@ the root-level chat summary for exactly what's needed to connect one.
    silently drops a submission with a filled honeypot field and flags
    (never blocks) rapid-fire or duplicate-content submissions from the
    same phone number. See "Migration deployment notes" below.
+9. `0009_inspection_requests.sql` — adds `is_inspection_request` and
+   `preferred_visit_date` to `leads`, for the dedicated "Request an
+   Inspection" flow on available equipment. Reversible: drop both columns.
+10. `0010_fix_idempotent_lead_rls.sql` — fixes a real bug (found via testing
+    against a real Postgres instance, not just reading the SQL): the
+    `anon` role resubmitting the same `idempotency_key` via `.upsert(...,
+    { onConflict })` hit a row-level-security error, not the intended
+    silent no-op, because `anon` can't see the conflicting row under RLS
+    to resolve the conflict client-side. Fixed by moving the dedup check
+    into the existing `leads_guard()` trigger, which (being
+    `security definer`) isn't subject to the caller's RLS view. The
+    frontend now submits with a plain `.insert(...)` instead.
 
-## Migration deployment notes (0007, 0008)
+## Migration deployment notes (0007-0010)
+
+For an **existing production database**, use `DEPLOYMENT.md` instead of this
+section — it has the full backup/verify/rollback checklist and a query to
+confirm what's actually applied before you run anything. What follows here
+is the short version, useful for a fresh/staging project.
 
 **Order.** Apply strictly in numeric order — 0008 adds columns that
 `leads_guard()` reads/writes, so it cannot run before 0007 in principle,
 and in practice neither depends on 0001-0006 beyond the base tables
-already existing.
+already existing. 0009 is independent of 0007/0008 (just more `leads`
+columns) but is numbered after them since it was written later. 0010
+replaces 0008's trigger function and must run after it.
 
-**Backward compatibility.** Both are purely additive:
+**Backward compatibility.** All four are purely additive:
 - 0007 adds one column with a default, so every existing `equipment` row
   is automatically `model_is_reference = false` (today's actual display
   behavior) — no backfill needed, nothing existing changes.
@@ -61,15 +87,30 @@ already existing.
   extra fields in the insert payload would be rejected by PostgREST with
   "could not find column" — **apply 0008 before deploying this version of
   the frontend**, or the public quote form will error on submit.
+- 0009 adds two more `leads` columns, both defaulted/nullable — same
+  "apply before deploying this frontend version" rule applies, since the
+  inspection-request flow also sends these on every submission.
+- 0010 only replaces a function body (`create or replace`) — no schema
+  change, nothing to backfill.
 
-**Verified locally.** Both migrations were applied and exercised against
-a real local PostgreSQL 16 instance (not just read) before being
-committed — see the commit message for the exact test cases (honeypot
-rejection, rate-limit flagging, duplicate-content flagging, idempotency
-key dedup, a clean lead staying unflagged).
+**Verified locally.** All four were applied and exercised against a real
+local PostgreSQL 16 instance (not just read) before being committed —
+honeypot rejection, rate-limit flagging, duplicate-content flagging,
+idempotency key dedup (including the RLS bug 0010 fixes, reproduced and
+confirmed fixed against real `anon`/`authenticated` roles), a clean lead
+staying unflagged, and inspection-request fields round-tripping correctly.
 
 **Rollback:**
 ```sql
+-- 0010 (restores the pre-fix, buggy behavior - not recommended other
+-- than to exactly undo this change)
+-- re-run 0008's original `create or replace function leads_guard()` block
+
+-- 0009
+alter table leads
+  drop column if exists is_inspection_request,
+  drop column if exists preferred_visit_date;
+
 -- 0008
 drop trigger if exists leads_guard_trigger on leads;
 drop function if exists leads_guard();
@@ -84,15 +125,15 @@ alter table leads
 -- 0007
 alter table equipment drop column if exists model_is_reference;
 ```
-Rolling back 0008 without also reverting the frontend means new quote
-submissions will fail (the client still sends `honeypot`/
-`idempotency_key`) — roll back the deployed frontend to the matching
-prior commit first, or re-add the columns instead of dropping them.
+Rolling back 0008/0009 without also reverting the frontend means new quote
+submissions will fail (the client still sends the newer columns) — roll
+back the deployed frontend to the matching prior commit first, or re-add
+the columns instead of dropping them.
 
 ## To connect a real backend
 
 1. Create a Supabase project (directly, or via Lovable Cloud).
-2. Apply all eight migrations above, in order — via the Supabase SQL editor
+2. Apply all ten migrations above, in order — via the Supabase SQL editor
    (paste each file's contents and run) or the CLI:
    ```
    supabase db push

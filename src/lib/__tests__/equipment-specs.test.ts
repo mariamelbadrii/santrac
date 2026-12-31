@@ -6,6 +6,7 @@ import {
   extractLiftHeight,
   extractPowerType,
   hasAmbiguousMeasurementSpec,
+  findRelatedEquipment,
   formatCapacity,
   formatLiftHeight,
 } from "@/lib/equipment-specs";
@@ -112,5 +113,70 @@ describe("formatCapacity / formatLiftHeight", () => {
   it("formats lift height in meters", () => {
     const spec = extractLiftHeight({ "Lift Height": "13500 mm" })!;
     expect(formatLiftHeight(spec, "en")).toBe("13.5 m");
+  });
+});
+
+describe("findRelatedEquipment", () => {
+  const current = {
+    id: "current",
+    category: "Forklift",
+    status: "published",
+    published: true,
+    availability: "in_stock",
+    specifications: { Capacity: "4 t" },
+  };
+
+  function item(overrides: Record<string, unknown>) {
+    return {
+      id: "x",
+      category: "Forklift",
+      status: "published",
+      published: true,
+      availability: "in_stock",
+      specifications: {},
+      ...overrides,
+    };
+  }
+
+  it("excludes sold, archived, and unpublished listings", () => {
+    const candidates = [
+      item({ id: "sold-status", status: "sold" }),
+      item({ id: "sold-availability", availability: "sold" }),
+      item({ id: "archived", status: "archived" }),
+      item({ id: "unpublished", published: false }),
+      item({ id: "ok" }),
+    ];
+    const related = findRelatedEquipment(current, candidates);
+    expect(related.map((r) => r.id)).toEqual(["ok"]);
+  });
+
+  it("excludes a different category and the current listing itself", () => {
+    const candidates = [item({ id: "current" }), item({ id: "other-category", category: "Crane" })];
+    const related = findRelatedEquipment(current, candidates);
+    expect(related).toEqual([]);
+  });
+
+  it("prioritizes in-stock over incoming", () => {
+    const candidates = [
+      item({ id: "incoming", availability: "incoming" }),
+      item({ id: "in-stock", availability: "in_stock" }),
+    ];
+    const related = findRelatedEquipment(current, candidates);
+    expect(related.map((r) => r.id)).toEqual(["in-stock", "incoming"]);
+  });
+
+  it("ranks closer capacity first within the same availability tier", () => {
+    const candidates = [
+      item({ id: "far", specifications: { Capacity: "10 t" } }),
+      item({ id: "close", specifications: { Capacity: "4.5 t" } }),
+      item({ id: "unknown-capacity", specifications: {} }),
+    ];
+    const related = findRelatedEquipment(current, candidates);
+    expect(related.map((r) => r.id)).toEqual(["close", "far", "unknown-capacity"]);
+  });
+
+  it("caps results at the given limit", () => {
+    const candidates = Array.from({ length: 5 }, (_, i) => item({ id: `item-${i}` }));
+    expect(findRelatedEquipment(current, candidates, 3)).toHaveLength(3);
   });
 });
