@@ -1,9 +1,10 @@
 import { useEffect, useMemo, useState } from "react";
 import { MessageCircle } from "lucide-react";
 import { supabase } from "@/lib/supabase";
-import type { LeadRow, LeadStatus } from "@/lib/database.types";
+import type { EmployeeRow, LeadRow, LeadStatus } from "@/lib/database.types";
 import { whatsappLink } from "@/lib/config";
 import { isValidPhone } from "@/lib/phone";
+import { useAdminAuth } from "@/lib/auth/AdminAuthContext";
 import { Select } from "@/components/ui/Select";
 import { Input } from "@/components/ui/Input";
 import { Badge } from "@/components/ui/Badge";
@@ -51,7 +52,9 @@ function matchesDateFilter(iso: string, filter: DateFilter): boolean {
 }
 
 export default function AdminLeads() {
+  const { permissions } = useAdminAuth();
   const [leads, setLeads] = useState<LeadRow[]>([]);
+  const [salesReps, setSalesReps] = useState<EmployeeRow[]>([]);
   const [loading, setLoading] = useState(true);
   const [loadError, setLoadError] = useState<string | null>(null);
   const [savingId, setSavingId] = useState<string | null>(null);
@@ -83,6 +86,33 @@ export default function AdminLeads() {
   };
 
   useEffect(fetchLeads, []);
+
+  useEffect(() => {
+    if (!permissions.manageLeads) return;
+    supabase
+      .from("employees")
+      .select("*")
+      .eq("role", "sales_rep")
+      .eq("status", "active")
+      .then(({ data }) => setSalesReps(data ?? []));
+  }, [permissions.manageLeads]);
+
+  const assignLead = async (id: string, assignee: string | null) => {
+    const previous = leads.find((lead) => lead.id === id);
+    if (!previous) return;
+
+    setStatusError(null);
+    setSavingId(id);
+    setLeads((prev) => prev.map((lead) => (lead.id === id ? { ...lead, assigned_to: assignee } : lead)));
+
+    const { error } = await supabase.rpc("assign_lead", { _lead_id: id, _assignee: assignee });
+
+    setSavingId(null);
+    if (error) {
+      setLeads((prev) => prev.map((lead) => (lead.id === id ? previous : lead)));
+      setStatusError(error.message);
+    }
+  };
 
   const updateLead = async (id: string, patch: Partial<Pick<LeadRow, "status" | "is_spam" | "archived">>) => {
     const previous = leads.find((lead) => lead.id === id);
@@ -312,6 +342,21 @@ export default function AdminLeads() {
                         <MessageCircle aria-hidden="true" className="h-3.5 w-3.5" />
                         WhatsApp
                       </span>
+                    )}
+                    {permissions.manageLeads && (
+                      <Select
+                        value={lead.assigned_to ?? ""}
+                        disabled={isSaving}
+                        onChange={(e) => assignLead(lead.id, e.target.value || null)}
+                        className="h-9 w-auto"
+                      >
+                        <option value="">Unassigned</option>
+                        {salesReps.map((rep) => (
+                          <option key={rep.user_id} value={rep.user_id}>
+                            {rep.full_name || rep.email}
+                          </option>
+                        ))}
+                      </Select>
                     )}
                     <Select
                       value={lead.status}

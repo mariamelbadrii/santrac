@@ -13,7 +13,14 @@ export type LeadStatus =
   | "negotiating"
   | "won"
   | "lost";
-export type AppRole = "admin";
+export type AppRole =
+  | "admin"
+  | "super_admin"
+  | "inventory_manager"
+  | "sales_manager"
+  | "sales_rep";
+export type EmployeeStatus = "active" | "suspended";
+export type EquipmentApprovalStatus = "pending" | "approved" | "rejected";
 
 export interface EquipmentTypeRow {
   id: string;
@@ -47,6 +54,7 @@ export interface EquipmentRow {
   featured: boolean;
   published: boolean;
   status: EquipmentStatus;
+  approval_status: EquipmentApprovalStatus;
   created_at: string;
   updated_at: string;
 }
@@ -76,6 +84,29 @@ export interface LeadRow {
   archived: boolean;
   is_inspection_request: boolean;
   preferred_visit_date: string | null;
+  assigned_to: string | null;
+  created_at: string;
+}
+
+export interface EmployeeRow {
+  user_id: string;
+  email: string;
+  full_name: string | null;
+  role: AppRole;
+  status: EmployeeStatus;
+  invited_by: string | null;
+  created_at: string;
+  updated_at: string;
+}
+
+export interface ActivityLogRow {
+  id: string;
+  actor_id: string | null;
+  actor_email: string | null;
+  action: string;
+  entity_type: string;
+  entity_id: string | null;
+  changes: Record<string, unknown> | null;
   created_at: string;
 }
 
@@ -102,6 +133,7 @@ export interface SiteSettingsRow {
   youtube_url: string | null;
   hours_en: string | null;
   hours_ar: string | null;
+  require_equipment_approval: boolean;
   updated_at: string;
 }
 
@@ -116,8 +148,9 @@ export interface Database {
       };
       equipment: {
         Row: EquipmentRow;
-        Insert: Omit<EquipmentRow, "id" | "created_at" | "updated_at"> & {
+        Insert: Omit<EquipmentRow, "id" | "created_at" | "updated_at" | "approval_status"> & {
           id?: string;
+          approval_status?: EquipmentApprovalStatus;
         };
         Update: Partial<EquipmentRow>;
         Relationships: [];
@@ -146,6 +179,7 @@ export interface Database {
           archived?: boolean;
           is_inspection_request?: boolean;
           preferred_visit_date?: string | null;
+          assigned_to?: string | null;
         };
         Update: Partial<LeadRow>;
         Relationships: [];
@@ -162,12 +196,54 @@ export interface Database {
         Update: Partial<SiteSettingsRow>;
         Relationships: [];
       };
+      employees: {
+        Row: EmployeeRow;
+        Insert: Omit<EmployeeRow, "created_at" | "updated_at" | "status"> & {
+          status?: EmployeeStatus;
+        };
+        Update: Partial<EmployeeRow>;
+        Relationships: [];
+      };
+      activity_log: {
+        Row: ActivityLogRow;
+        Insert: never;
+        Update: never;
+        Relationships: [];
+      };
     };
     Views: Record<string, never>;
     Functions: {
       has_role: {
         Args: { _user_id: string; _role: AppRole };
         Returns: boolean;
+      };
+      employee_role: {
+        Args: { _user_id: string };
+        Returns: AppRole | null;
+      };
+      assign_lead: {
+        Args: { _lead_id: string; _assignee: string | null };
+        Returns: void;
+      };
+      mark_equipment_sold: {
+        Args: { _equipment_id: string };
+        Returns: void;
+      };
+      approve_equipment: {
+        Args: { _equipment_id: string; _approve: boolean };
+        Returns: void;
+      };
+      set_employee_status: {
+        Args: { _user_id: string; _status: EmployeeStatus };
+        Returns: void;
+      };
+      remove_employee_access: {
+        Args: { _user_id: string };
+        Returns: void;
+      };
+      update_employee_role: {
+        Args: { _user_id: string; _role: AppRole };
+        Returns: void;
       };
     };
   };

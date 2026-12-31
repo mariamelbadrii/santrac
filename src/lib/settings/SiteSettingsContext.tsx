@@ -104,6 +104,7 @@ export interface RawSiteSettings {
   linkedin_url: string;
   tiktok_url: string;
   youtube_url: string;
+  require_equipment_approval: boolean;
 }
 
 // Shared by the initial fetch and by the admin form after a save, so the
@@ -123,6 +124,7 @@ export function toRawSiteSettings(data: SiteSettingsRow | null): RawSiteSettings
     linkedin_url: data?.linkedin_url ?? "",
     tiktok_url: data?.tiktok_url ?? "",
     youtube_url: data?.youtube_url ?? "",
+    require_equipment_approval: data?.require_equipment_approval ?? false,
   };
 }
 

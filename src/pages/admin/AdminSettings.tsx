@@ -25,6 +25,7 @@ const emptyForm: RawSiteSettings = {
   linkedin_url: "",
   tiktok_url: "",
   youtube_url: "",
+  require_equipment_approval: false,
 };
 
 export default function AdminSettings() {
@@ -84,6 +85,12 @@ export default function AdminSettings() {
       setStatus("idle");
       setErrorMessage(null);
     };
+
+  const toggleRequireApproval = (event: ChangeEvent<HTMLInputElement>) => {
+    setForm((prev) => ({ ...prev, require_equipment_approval: event.target.checked }));
+    setStatus("idle");
+    setErrorMessage(null);
+  };
 
   if (loading) return <p className="text-sm text-ink-500">Loading…</p>;
 
@@ -151,6 +158,28 @@ export default function AdminSettings() {
           <Field label="YouTube URL" htmlFor="youtube_url">
             <Input id="youtube_url" value={form.youtube_url} onChange={update("youtube_url")} />
           </Field>
+        </section>
+
+        <section className="grid gap-4">
+          <h2 className="text-xs font-semibold uppercase tracking-wide text-ink-500">
+            Inventory workflow
+          </h2>
+          <label className="flex items-start gap-3 text-sm text-ink-700">
+            <input
+              type="checkbox"
+              className="mt-0.5"
+              checked={form.require_equipment_approval}
+              onChange={toggleRequireApproval}
+            />
+            <span>
+              Require super admin approval before an inventory manager's equipment goes live.
+              <br />
+              <span className="text-ink-500">
+                While on, anything an inventory manager publishes is held as pending until a
+                super admin approves it from Inventory.
+              </span>
+            </span>
+          </label>
         </section>
 
         <div>

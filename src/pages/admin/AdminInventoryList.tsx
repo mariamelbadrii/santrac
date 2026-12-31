@@ -1,7 +1,10 @@
+import { useState } from "react";
 import { Link } from "react-router-dom";
 import { useAdminEquipmentList } from "@/hooks/useAdminEquipment";
 import { equipmentTitle } from "@/lib/display";
 import { Badge } from "@/components/ui/Badge";
+import { useAdminAuth } from "@/lib/auth/AdminAuthContext";
+import { supabase } from "@/lib/supabase";
 import type { EquipmentStatus } from "@/lib/database.types";
 
 const statusTone: Record<EquipmentStatus, "success" | "neutral" | "warning" | "brand"> = {
@@ -12,18 +15,37 @@ const statusTone: Record<EquipmentStatus, "success" | "neutral" | "warning" | "b
 };
 
 export default function AdminInventoryList() {
-  const { equipment, loading } = useAdminEquipmentList();
+  const { equipment, loading, refresh } = useAdminEquipmentList();
+  const { permissions } = useAdminAuth();
+  const [markingSoldId, setMarkingSoldId] = useState<string | null>(null);
+  const [reviewingId, setReviewingId] = useState<string | null>(null);
+
+  const markSold = async (id: string) => {
+    setMarkingSoldId(id);
+    const { error } = await supabase.rpc("mark_equipment_sold", { _equipment_id: id });
+    setMarkingSoldId(null);
+    if (!error) refresh();
+  };
+
+  const review = async (id: string, approve: boolean) => {
+    setReviewingId(id);
+    const { error } = await supabase.rpc("approve_equipment", { _equipment_id: id, _approve: approve });
+    setReviewingId(null);
+    if (!error) refresh();
+  };
 
   return (
     <div>
       <div className="flex items-center justify-between">
         <h1 className="text-2xl font-bold text-ink-900">Inventory</h1>
-        <Link
-          to="/admin/inventory/new"
-          className="inline-flex h-10 items-center justify-center rounded-md bg-brand-600 px-4 text-sm font-medium text-white hover:bg-brand-700"
-        >
-          Add equipment
-        </Link>
+        {permissions.manageInventory && (
+          <Link
+            to="/admin/inventory/new"
+            className="inline-flex h-10 items-center justify-center rounded-md bg-brand-600 px-4 text-sm font-medium text-white hover:bg-brand-700"
+          >
+            Add equipment
+          </Link>
+        )}
       </div>
 
       <div className="mt-6 overflow-hidden rounded-lg border border-ink-200 bg-white">
@@ -62,16 +84,56 @@ export default function AdminInventoryList() {
                     </span>
                   </td>
                   <td className="px-4 py-3">
-                    <Badge tone={statusTone[item.status]}>{item.status}</Badge>
+                    <span className="flex items-center gap-2">
+                      <Badge tone={statusTone[item.status]}>{item.status}</Badge>
+                      {item.approval_status === "pending" && (
+                        <Badge tone="warning">Pending approval</Badge>
+                      )}
+                      {item.approval_status === "rejected" && <Badge tone="neutral">Rejected</Badge>}
+                    </span>
                   </td>
                   <td className="px-4 py-3 capitalize text-ink-600">
                     {item.availability.replace("_", " ")}
                   </td>
                   <td className="px-4 py-3 text-ink-600">{item.featured ? "Yes" : "No"}</td>
                   <td className="px-4 py-3 text-end">
-                    <Link to={`/admin/inventory/${item.id}/edit`} className="text-brand-600">
-                      Edit
-                    </Link>
+                    <span className="inline-flex items-center gap-3">
+                      {permissions.isSuperAdmin && item.approval_status === "pending" && (
+                        <>
+                          <button
+                            type="button"
+                            onClick={() => review(item.id, true)}
+                            disabled={reviewingId === item.id}
+                            className="text-emerald-600 hover:text-emerald-700 disabled:opacity-50"
+                          >
+                            Approve
+                          </button>
+                          <button
+                            type="button"
+                            onClick={() => review(item.id, false)}
+                            disabled={reviewingId === item.id}
+                            className="text-ink-500 hover:text-brand-600 disabled:opacity-50"
+                          >
+                            Reject
+                          </button>
+                        </>
+                      )}
+                      {permissions.manageLeads && item.availability !== "sold" && (
+                        <button
+                          type="button"
+                          onClick={() => markSold(item.id)}
+                          disabled={markingSoldId === item.id}
+                          className="text-ink-600 hover:text-ink-900 disabled:opacity-50"
+                        >
+                          {markingSoldId === item.id ? "Marking…" : "Mark as sold"}
+                        </button>
+                      )}
+                      {permissions.manageInventory && (
+                        <Link to={`/admin/inventory/${item.id}/edit`} className="text-brand-600">
+                          Edit
+                        </Link>
+                      )}
+                    </span>
                   </td>
                 </tr>
               ))

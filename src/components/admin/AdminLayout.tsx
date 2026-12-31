@@ -1,20 +1,35 @@
 import { NavLink, Outlet } from "react-router-dom";
-import { useAdminAuth } from "@/lib/auth/AdminAuthContext";
+import { useAdminAuth, type AdminPermissions } from "@/lib/auth/AdminAuthContext";
 import { useNewLeadsCount } from "@/hooks/useNewLeadsCount";
 import { cn } from "@/lib/utils";
 
-const links = [
-  { to: "/admin", label: "Dashboard", end: true },
-  { to: "/admin/inventory", label: "Inventory", end: false },
-  { to: "/admin/categories", label: "Categories", end: true },
-  { to: "/admin/leads", label: "Leads", end: true, showLeadsBadge: true },
-  { to: "/admin/data-quality", label: "Data Quality", end: true },
-  { to: "/admin/settings", label: "Settings", end: true },
+const links: {
+  to: string;
+  label: string;
+  end: boolean;
+  showLeadsBadge?: boolean;
+  show: (p: AdminPermissions) => boolean;
+}[] = [
+  { to: "/admin", label: "Dashboard", end: true, show: () => true },
+  { to: "/admin/inventory", label: "Inventory", end: false, show: () => true },
+  { to: "/admin/categories", label: "Categories", end: true, show: (p) => p.manageInventory },
+  {
+    to: "/admin/leads",
+    label: "Leads",
+    end: true,
+    showLeadsBadge: true,
+    show: (p) => p.manageLeads || p.isSalesRep,
+  },
+  { to: "/admin/data-quality", label: "Data Quality", end: true, show: (p) => p.manageInventory },
+  { to: "/admin/team", label: "Team Management", end: true, show: (p) => p.manageEmployees },
+  { to: "/admin/activity-log", label: "Activity Log", end: true, show: (p) => p.manageEmployees },
+  { to: "/admin/settings", label: "Settings", end: true, show: (p) => p.manageSettings },
 ];
 
 export function AdminLayout() {
-  const { signOut } = useAdminAuth();
+  const { signOut, permissions } = useAdminAuth();
   const newLeadsCount = useNewLeadsCount();
+  const visibleLinks = links.filter((link) => link.show(permissions));
 
   return (
     <div className="flex min-h-screen">
@@ -29,7 +44,7 @@ export function AdminLayout() {
           </p>
         </div>
         <nav className="flex flex-col gap-1 px-2">
-          {links.map((link) => (
+          {visibleLinks.map((link) => (
             <NavLink
               key={link.to}
               to={link.to}

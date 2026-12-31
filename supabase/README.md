@@ -60,6 +60,46 @@ yet.
     into the existing `leads_guard()` trigger, which (being
     `security definer`) isn't subject to the caller's RLS view. The
     frontend now submits with a plain `.insert(...)` instead.
+11. `0011_rbac_roles.sql` — adds `super_admin`, `inventory_manager`,
+    `sales_manager`, `sales_rep` to the `app_role` enum (the existing
+    `admin` value is untouched). Isolated in its own migration because a
+    new enum value can't be used in the same transaction that adds it.
+    **Not cleanly reversible** — Postgres has no supported way to drop an
+    enum value.
+12. `0012_rbac_permission_functions.sql` — `employee_role()` and a set of
+    `can_manage_*`/`is_super_admin` helper functions. `employee_role()`
+    treats the legacy `has_role(uid,'admin')` as equivalent to
+    `'super_admin'`, so the existing admin account needs no migration.
+13. `0013_rbac_employees_and_activity_log.sql` — the `employees` table
+    (source of truth for the 4 new roles, RLS-protected), a
+    `block_self_escalation()` trigger (defense-in-depth against
+    privilege escalation, alongside each RPC's own explicit check in
+    0015), the append-only `activity_log` audit table, and a backfill
+    that gives the existing admin account a matching `super_admin`
+    `employees` row.
+14. `0014_rbac_rls_and_columns.sql` — adds `leads.assigned_to`,
+    `equipment.approval_status`, `site_settings.require_equipment_approval`;
+    replaces the `equipment`/`equipment_types`/`leads`/`site_settings`/
+    `storage.objects` RLS policies with role-aware versions; adds the
+    equipment-approval-workflow trigger and automatic activity-log
+    triggers on `equipment`/`leads` changes.
+15. `0015_rbac_rpc_functions.sql` — narrow, permission-checked
+    `security definer` RPCs (`assign_lead`, `mark_equipment_sold`,
+    `approve_equipment`, `set_employee_status`, `remove_employee_access`,
+    `update_employee_role`) that each log to `activity_log` and reject
+    self-escalation explicitly.
+16. `0016_rbac_table_grants.sql` — the same kind of PostgREST table-level
+    grants 0005 added for the original tables, now for `employees` and
+    `activity_log`.
+17. `0017_rbac_sales_manager_rep_visibility.sql` — a narrow RLS policy
+    letting a sales manager see (read-only) which `employees` rows are
+    active sales reps, so they can assign leads to them in
+    `/admin/leads`.
+
+See `DEPLOYMENT.md`'s "RBAC migrations (0011-0017)" section for the full
+picture: deployment order and dependency on each other, the one-way-door
+caveat on 0011, why the new frontend requires all seven before it's
+deployed, and the separate `invite-employee` edge function.
 
 ## Migration deployment notes (0007-0010)
 
@@ -133,24 +173,28 @@ the columns instead of dropping them.
 ## To connect a real backend
 
 1. Create a Supabase project (directly, or via Lovable Cloud).
-2. Apply all ten migrations above, in order — via the Supabase SQL editor
-   (paste each file's contents and run) or the CLI:
+2. Apply all seventeen migrations above, in order — via the Supabase SQL
+   editor (paste each file's contents and run) or the CLI:
    ```
    supabase db push
    ```
-3. Create 1–2 admin users in Supabase Auth (dashboard → Authentication →
-   Users → Add user), then grant each the `admin` role:
+3. Create your first admin user in Supabase Auth (dashboard →
+   Authentication → Users → Add user), then grant the `admin` role:
    ```sql
    insert into user_roles (user_id, role) values ('<auth-user-uuid>', 'admin');
    ```
    There is no public admin signup and no self-promotion path — this
    insert, done by whoever has direct database access, is the only way to
-   create an admin account.
+   create the first admin account. From there, that account can invite
+   every other employee (any of the 4 new roles) through `/admin/team`
+   instead of more manual SQL — see the RBAC migrations note above.
 4. Set `VITE_SUPABASE_URL` and `VITE_SUPABASE_ANON_KEY` in `.env` (see
    `.env.example` at the repo root).
-5. (Optional) Set up the new-lead email notification — see
-   `supabase/functions/notify-new-lead/README.md`. Leads save correctly
-   without this step; it only adds the email alert.
+5. Deploy the two edge functions — see `supabase/functions/notify-new-lead/README.md`
+   (optional: email alert on new leads) and
+   `supabase/functions/invite-employee/README.md` (required for the
+   "Invite employee" button in Team Management; everything else in Team
+   Management works without it).
 
 Until step 4, the site builds and runs, but any Supabase calls (equipment
 listing, lead submission, admin login) fail gracefully rather than throw.

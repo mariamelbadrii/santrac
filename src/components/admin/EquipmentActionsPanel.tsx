@@ -2,6 +2,7 @@ import { useState } from "react";
 import { useNavigate } from "react-router-dom";
 import { supabase } from "@/lib/supabase";
 import type { EquipmentRow } from "@/lib/database.types";
+import { useAdminAuth } from "@/lib/auth/AdminAuthContext";
 import { Badge } from "@/components/ui/Badge";
 import { Button } from "@/components/ui/Button";
 
@@ -12,6 +13,7 @@ interface EquipmentActionsPanelProps {
 
 export function EquipmentActionsPanel({ equipment, onChange }: EquipmentActionsPanelProps) {
   const navigate = useNavigate();
+  const { permissions } = useAdminAuth();
   const [busy, setBusy] = useState<string | null>(null);
 
   const apply = async (label: string, patch: Partial<EquipmentRow>) => {
@@ -24,6 +26,22 @@ export function EquipmentActionsPanel({ equipment, onChange }: EquipmentActionsP
       .single();
     setBusy(null);
     if (!error && data) onChange(data);
+  };
+
+  const review = async (approve: boolean) => {
+    setBusy(approve ? "approve" : "reject");
+    const { error } = await supabase.rpc("approve_equipment", {
+      _equipment_id: equipment.id,
+      _approve: approve,
+    });
+    setBusy(null);
+    if (!error) {
+      onChange({
+        ...equipment,
+        approval_status: approve ? "approved" : "rejected",
+        published: approve,
+      });
+    }
   };
 
   const remove = async () => {
@@ -42,7 +60,23 @@ export function EquipmentActionsPanel({ equipment, onChange }: EquipmentActionsP
         </Badge>
         <Badge tone="neutral">{equipment.status}</Badge>
         {equipment.featured && <Badge tone="brand">Featured</Badge>}
+        {equipment.approval_status === "pending" && <Badge tone="warning">Pending approval</Badge>}
+        {equipment.approval_status === "rejected" && <Badge tone="neutral">Rejected</Badge>}
       </div>
+
+      {permissions.isSuperAdmin && equipment.approval_status === "pending" && (
+        <div className="mt-4 flex flex-wrap gap-2 rounded-md bg-amber-50 p-3">
+          <p className="w-full text-sm text-amber-800">
+            This listing is held pending your approval before it can go live.
+          </p>
+          <Button size="sm" disabled={busy !== null} onClick={() => review(true)}>
+            {busy === "approve" ? "Approving…" : "Approve & publish"}
+          </Button>
+          <Button size="sm" variant="outline" disabled={busy !== null} onClick={() => review(false)}>
+            {busy === "reject" ? "Rejecting…" : "Reject"}
+          </Button>
+        </div>
+      )}
 
       <div className="mt-4 flex flex-wrap gap-2">
         {!equipment.published ? (

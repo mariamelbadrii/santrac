@@ -21,7 +21,37 @@ function makeBuilder(result: { data: unknown; error: { message: string } | null 
 const fromMock = vi.fn();
 
 vi.mock("@/lib/supabase", () => ({
-  supabase: { from: (...args: unknown[]) => fromMock(...args) },
+  supabase: {
+    // "employees" (the assignment dropdown's sales-rep list) always gets a
+    // stable empty result so it never consumes a mockReturnValueOnce slot
+    // a test queued for its "leads" calls — every test below is about
+    // leads, so fromMock's queue is reserved for those calls only.
+    from: (table: string) =>
+      table === "employees" ? makeBuilder({ data: [], error: null }) : fromMock(table),
+  },
+}));
+
+// These tests predate RBAC and exercise AdminLeads as a full-access admin
+// (the "manageLeads" super_admin/sales_manager case) — the assignment
+// dropdown this unlocks fetches from "employees", which is just the
+// chainable fromMock above and resolves to an empty list by default.
+vi.mock("@/lib/auth/AdminAuthContext", () => ({
+  useAdminAuth: () => ({
+    session: { user: { id: "test-admin-id" } },
+    role: "super_admin",
+    permissions: {
+      manageInventory: true,
+      manageLeads: true,
+      manageEmployees: true,
+      manageSettings: true,
+      isSuperAdmin: true,
+      isSalesRep: false,
+    },
+    loading: false,
+    roleError: null,
+    signIn: vi.fn(),
+    signOut: vi.fn(),
+  }),
 }));
 
 function makeLead(overrides: Partial<LeadRow> = {}): LeadRow {
@@ -50,6 +80,7 @@ function makeLead(overrides: Partial<LeadRow> = {}): LeadRow {
     archived: false,
     is_inspection_request: false,
     preferred_visit_date: null,
+    assigned_to: null,
     created_at: "2026-01-01T00:00:00Z",
     ...overrides,
   };

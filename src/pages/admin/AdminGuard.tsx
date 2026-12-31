@@ -2,7 +2,7 @@ import { Navigate, Outlet } from "react-router-dom";
 import { useAdminAuth } from "@/lib/auth/AdminAuthContext";
 
 export default function AdminGuard() {
-  const { session, isAdmin, loading, roleError, signOut } = useAdminAuth();
+  const { session, role, loading, roleError, signOut } = useAdminAuth();
 
   if (loading) {
     return (
@@ -16,7 +16,7 @@ export default function AdminGuard() {
     return <Navigate to="/admin/login" replace />;
   }
 
-  if (!isAdmin) {
+  if (!role) {
     return (
       <div className="flex min-h-screen items-center justify-center px-4">
         <div className="max-w-sm text-center">
@@ -24,7 +24,8 @@ export default function AdminGuard() {
             {roleError ? "We couldn't verify admin access." : "This account doesn't have admin access."}
           </p>
           <p className="mt-2 text-sm text-ink-500">
-            {roleError ?? "Ask whoever manages the SANTRAC admin to grant this account the admin role."}
+            {roleError ??
+              "Ask a super admin to invite this account from Team Management, or check whether its access was suspended."}
           </p>
           <button
             onClick={() => signOut()}
