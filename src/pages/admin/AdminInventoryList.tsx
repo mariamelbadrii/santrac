@@ -53,7 +53,14 @@ export default function AdminInventoryList() {
             ) : (
               equipment.map((item) => (
                 <tr key={item.id} className="border-t border-ink-100">
-                  <td className="px-4 py-3 font-medium text-ink-900">{equipmentTitle(item)}</td>
+                  <td className="px-4 py-3 font-medium text-ink-900">
+                    <span className="flex items-center gap-2">
+                      {equipmentTitle(item)}
+                      {item.model_is_reference && (
+                        <Badge tone="warning">Reference — review model</Badge>
+                      )}
+                    </span>
+                  </td>
                   <td className="px-4 py-3">
                     <Badge tone={statusTone[item.status]}>{item.status}</Badge>
                   </td>

@@ -28,11 +28,18 @@ the root-level chat summary for exactly what's needed to connect one.
    against. `/admin/categories` is where you manage this list going
    forward — the admin equipment form has no free-text category fallback
    any more, so every category equipment can use must exist there first.
+7. `0007_equipment_model_reference_flag.sql` — adds `model_is_reference`
+   (boolean, default false) to `equipment`. Reversible:
+   `alter table equipment drop column if exists model_is_reference;`.
+   See src/lib/display.ts (`equipmentTitle`, `equipmentReferenceLabel`)
+   for how this flag changes public display — it's what lets an internal
+   stock label like "TCM 6" be preserved without being shown as a
+   verified manufacturer model number.
 
 ## To connect a real backend
 
 1. Create a Supabase project (directly, or via Lovable Cloud).
-2. Apply all six migrations above, in order — via the Supabase SQL editor
+2. Apply all seven migrations above, in order — via the Supabase SQL editor
    (paste each file's contents and run) or the CLI:
    ```
    supabase db push

@@ -1,9 +1,19 @@
-import { useLocation } from "react-router-dom";
-import { ShieldCheck, Clock, MessageCircle } from "lucide-react";
+import { Link, useLocation, useSearchParams } from "react-router-dom";
+import { ShieldCheck, Clock, MessageCircle, X } from "lucide-react";
 import { useI18n } from "@/lib/i18n";
+import { useEquipmentBySlug } from "@/hooks/useEquipmentList";
+import { useEquipmentTypes } from "@/hooks/useEquipmentTypes";
+import {
+  buildEquipmentWhatsAppMessage,
+  equipmentReferenceLabel,
+  equipmentTitle,
+  localizeCategory,
+} from "@/lib/display";
 import { RequestQuoteForm } from "@/components/RequestQuoteForm";
 import { Container } from "@/components/ui/Container";
 import { Eyebrow } from "@/components/ui/Eyebrow";
+import { Badge } from "@/components/ui/Badge";
+import { Bdi } from "@/components/ui/Bdi";
 import { WhatsAppCta } from "@/components/site/WhatsAppCta";
 import { Reveal } from "@/components/motion/Reveal";
 
@@ -19,8 +29,27 @@ const reassurancePoints = [
 
 export default function RequestQuote() {
   const { t, locale } = useI18n();
-  const location = useLocation();
-  const state = (location.state ?? {}) as LocationState;
+  const routerLocation = useLocation();
+  const [searchParams] = useSearchParams();
+  const state = (routerLocation.state ?? {}) as LocationState;
+
+  // The ?equipment=<slug> param is what makes a quote link shareable and
+  // survivable on refresh/new tab — router `state` (used when navigating
+  // in-app from the detail page) is kept as a fallback for compatibility,
+  // but it doesn't persist across a reload since it isn't part of the URL.
+  const slug = searchParams.get("equipment");
+  const { equipment, loading } = useEquipmentBySlug(slug ?? undefined);
+  const { types: categoryTypes } = useEquipmentTypes();
+
+  const resolvedCategory = equipment ? localizeCategory(equipment.category, categoryTypes, locale) : "";
+  const resolvedTitle = equipment ? equipmentTitle(equipment, resolvedCategory) : undefined;
+  const referenceLabel = equipment ? equipmentReferenceLabel(equipment, locale) : null;
+
+  const equipmentId = equipment?.id ?? state.equipmentId;
+  const prefillEquipmentNeed = resolvedTitle ?? state.equipmentNeed;
+  const whatsappMessage = equipment
+    ? buildEquipmentWhatsAppMessage(equipment, resolvedCategory, locale)
+    : undefined;
 
   return (
     <div className="border-t border-ink-100">
@@ -32,11 +61,53 @@ export default function RequestQuote() {
             <p className="mt-2 text-[0.9375rem] text-ink-500">{t.requestQuote.subtitle}</p>
           </Reveal>
 
+          {slug && !loading && (
+            <Reveal delay={0.04} className="mt-6">
+              {equipment ? (
+                <div className="flex items-center justify-between gap-3 rounded-lg border border-ink-200 bg-ink-25 p-4">
+                  <div className="flex items-center gap-3">
+                    {equipment.main_image && (
+                      <img
+                        src={equipment.main_image}
+                        alt={resolvedTitle}
+                        className="h-12 w-16 shrink-0 rounded object-cover"
+                      />
+                    )}
+                    <div>
+                      <p className="text-sm font-semibold text-ink-900">
+                        <Bdi dir="ltr">{resolvedTitle}</Bdi>
+                      </p>
+                      {referenceLabel && (
+                        <p className="text-xs text-ink-500">
+                          <Bdi dir="ltr">{referenceLabel}</Bdi>
+                        </p>
+                      )}
+                      {equipment.availability === "sold" && (
+                        <Badge tone="warning" className="mt-1">
+                          {t.enums.availability.sold}
+                        </Badge>
+                      )}
+                    </div>
+                  </div>
+                  <Link
+                    to="/request-quote"
+                    className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full text-ink-400 hover:bg-ink-100 hover:text-ink-700"
+                    aria-label={t.requestQuote.changeEquipment}
+                    title={t.requestQuote.changeEquipment}
+                  >
+                    <X aria-hidden="true" className="h-4 w-4" />
+                  </Link>
+                </div>
+              ) : (
+                <p className="rounded-lg border border-ink-200 bg-ink-25 p-4 text-sm text-ink-500">
+                  {t.equipment.notFound}
+                </p>
+              )}
+            </Reveal>
+          )}
+
           <Reveal delay={0.08} className="mt-8">
-            <RequestQuoteForm
-              equipmentId={state.equipmentId}
-              prefillEquipmentNeed={state.equipmentNeed}
-            />
+            <RequestQuoteForm equipmentId={equipmentId} prefillEquipmentNeed={prefillEquipmentNeed} />
           </Reveal>
         </div>
 
@@ -47,7 +118,7 @@ export default function RequestQuote() {
               {t.requestQuote.whatsappPrompt}
             </p>
             <div className="mt-4">
-              <WhatsAppCta className="w-full" />
+              <WhatsAppCta className="w-full" message={whatsappMessage} />
             </div>
           </div>
 

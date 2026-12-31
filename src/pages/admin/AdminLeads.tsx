@@ -3,9 +3,10 @@ import { MessageCircle } from "lucide-react";
 import { supabase } from "@/lib/supabase";
 import type { LeadRow, LeadStatus } from "@/lib/database.types";
 import { whatsappLink } from "@/lib/config";
-import { useSiteSettings } from "@/lib/settings/SiteSettingsContext";
+import { isValidPhone } from "@/lib/phone";
 import { Select } from "@/components/ui/Select";
 import { Badge } from "@/components/ui/Badge";
+import { Button } from "@/components/ui/Button";
 
 const statuses: LeadStatus[] = [
   "new",
@@ -37,22 +38,57 @@ function formatDate(iso: string) {
 export default function AdminLeads() {
   const [leads, setLeads] = useState<LeadRow[]>([]);
   const [loading, setLoading] = useState(true);
-  const settings = useSiteSettings();
+  const [loadError, setLoadError] = useState<string | null>(null);
+  const [savingId, setSavingId] = useState<string | null>(null);
+  const [statusError, setStatusError] = useState<string | null>(null);
 
-  useEffect(() => {
+  const fetchLeads = () => {
+    setLoading(true);
+    setLoadError(null);
     supabase
       .from("leads")
       .select("*")
       .order("created_at", { ascending: false })
-      .then(({ data }) => {
+      .then(({ data, error }) => {
+        if (error) {
+          setLoadError(error.message);
+          setLoading(false);
+          return;
+        }
         setLeads(data ?? []);
         setLoading(false);
       });
-  }, []);
+  };
+
+  useEffect(fetchLeads, []);
 
   const updateStatus = async (id: string, status: LeadStatus) => {
+    const previous = leads.find((lead) => lead.id === id);
+    if (!previous) return;
+
+    setStatusError(null);
+    setSavingId(id);
+    // Optimistic update, but only kept if the write actually lands - this
+    // is reverted below on any error or on an update that matched zero rows.
     setLeads((prev) => prev.map((lead) => (lead.id === id ? { ...lead, status } : lead)));
-    await supabase.from("leads").update({ status }).eq("id", id);
+
+    const { data, error } = await supabase
+      .from("leads")
+      .update({ status })
+      .eq("id", id)
+      .select()
+      .maybeSingle();
+
+    setSavingId(null);
+
+    if (error || !data) {
+      setLeads((prev) => prev.map((lead) => (lead.id === id ? previous : lead)));
+      setStatusError(error?.message ?? "That status change didn't save. Please try again.");
+      return;
+    }
+
+    // Reconcile with what was actually persisted (e.g. updated_at, if present).
+    setLeads((prev) => prev.map((lead) => (lead.id === id ? data : lead)));
   };
 
   return (
@@ -62,18 +98,32 @@ export default function AdminLeads() {
         Every Request Quote and Contact submission appears here automatically.
       </p>
 
+      {statusError && (
+        <p className="mt-3 rounded-md bg-brand-50 px-3 py-2 text-sm text-brand-700">
+          {statusError}
+        </p>
+      )}
+
       <div className="mt-6 flex flex-col gap-3">
         {loading ? (
           <p className="text-sm text-ink-500">Loading…</p>
+        ) : loadError ? (
+          <div className="rounded-lg border border-brand-200 bg-brand-50 p-4">
+            <p className="text-sm text-brand-700">Couldn't load leads: {loadError}</p>
+            <Button type="button" variant="outline" size="sm" className="mt-3" onClick={fetchLeads}>
+              Retry
+            </Button>
+          </div>
         ) : leads.length === 0 ? (
           <p className="text-sm text-ink-500">No leads yet.</p>
         ) : (
           leads.map((lead) => {
-            const waHref = whatsappLink(
-              `Hi ${lead.full_name}, thanks for your enquiry about ${lead.equipment_need}.`,
-              lead.phone || settings.whatsappNumber,
-            );
+            const canMessage = isValidPhone(lead.phone);
+            const waHref = canMessage
+              ? whatsappLink(`Hi ${lead.full_name}, thanks for your enquiry about ${lead.equipment_need}.`, lead.phone)
+              : null;
             const utm = [lead.utm_source, lead.utm_medium, lead.utm_campaign].filter(Boolean);
+            const isSaving = savingId === lead.id;
 
             return (
               <div key={lead.id} className="rounded-lg border border-ink-200 bg-white p-4">
@@ -86,7 +136,7 @@ export default function AdminLeads() {
                     <p className="mt-0.5 text-xs text-ink-400">{formatDate(lead.created_at)}</p>
                   </div>
                   <div className="flex items-center gap-2">
-                    {waHref && (
+                    {waHref ? (
                       <a
                         href={waHref}
                         target="_blank"
@@ -96,9 +146,18 @@ export default function AdminLeads() {
                         <MessageCircle aria-hidden="true" className="h-3.5 w-3.5" />
                         WhatsApp
                       </a>
+                    ) : (
+                      <span
+                        title="This lead has no valid phone number on file"
+                        className="inline-flex h-9 cursor-not-allowed items-center gap-1.5 rounded border border-ink-100 px-3 text-xs font-semibold text-ink-300"
+                      >
+                        <MessageCircle aria-hidden="true" className="h-3.5 w-3.5" />
+                        WhatsApp
+                      </span>
                     )}
                     <Select
                       value={lead.status}
+                      disabled={isSaving}
                       onChange={(e) => updateStatus(lead.id, e.target.value as LeadStatus)}
                       className="h-9 w-auto"
                     >

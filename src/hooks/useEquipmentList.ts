@@ -6,12 +6,14 @@ interface UseEquipmentListResult {
   equipment: EquipmentRow[];
   loading: boolean;
   error: string | null;
+  refetch: () => void;
 }
 
 export function useEquipmentList(): UseEquipmentListResult {
   const [equipment, setEquipment] = useState<EquipmentRow[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
+  const [refetchToken, setRefetchToken] = useState(0);
 
   useEffect(() => {
     if (!isSupabaseConfigured) {
@@ -21,6 +23,7 @@ export function useEquipmentList(): UseEquipmentListResult {
 
     let cancelled = false;
     setLoading(true);
+    setError(null);
 
     supabase
       .from("equipment")
@@ -39,9 +42,9 @@ export function useEquipmentList(): UseEquipmentListResult {
     return () => {
       cancelled = true;
     };
-  }, []);
+  }, [refetchToken]);
 
-  return { equipment, loading, error };
+  return { equipment, loading, error, refetch: () => setRefetchToken((n) => n + 1) };
 }
 
 export function useEquipmentBySlug(slug: string | undefined) {

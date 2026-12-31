@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { isValidPhone, normalizePhoneInput } from "@/lib/phone";
 
 export const equipmentConditionSchema = z.enum(["new", "used", "refurbished"]);
 export const equipmentAvailabilitySchema = z.enum([
@@ -22,6 +23,11 @@ export const equipmentSchema = z.object({
   category: z.string().min(1, "Category is required"),
   brand: z.string().min(1, "Brand is required"),
   model: z.string().min(1, "Model is required"),
+  // True when `model` is an internal stock/reference label rather than a
+  // verified manufacturer model number (e.g. "TCM 6" vs "JCB 535-140") -
+  // the public site must never present an unverified label as if it were
+  // the real model.
+  model_is_reference: z.boolean().default(false),
   year: z.number().int().gte(1950).lte(2100).nullable().default(null),
   condition: equipmentConditionSchema,
   location: z.string().nullable().default(null),
@@ -58,7 +64,11 @@ export type EquipmentTypeInput = z.infer<typeof equipmentTypeSchema>;
 // and must stay empty — a filled value marks the submission as spam.
 export const leadSchema = z.object({
   full_name: z.string().trim().min(2, "Please enter your full name"),
-  phone: z.string().trim().min(6, "Please enter a valid phone/WhatsApp number"),
+  phone: z
+    .string()
+    .trim()
+    .transform(normalizePhoneInput)
+    .refine(isValidPhone, "Please enter a valid phone/WhatsApp number"),
   equipment_need: z.string().trim().min(2, "Please tell us what equipment you need"),
   location: z.string().trim().min(2, "Please enter your location"),
   company: z.string().trim().optional().or(z.literal("")),

@@ -52,6 +52,14 @@ export interface Dictionary {
     featuredBadge: string;
     resultsCount: string;
     closeFilters: string;
+    year: string;
+    powerType: string;
+    minCapacity: string;
+    minLiftHeight: string;
+    loadError: string;
+    retry: string;
+    candidatesNotice: string;
+    tellUsWhatYouNeed: string;
   };
   equipmentDetail: {
     overview: string;
@@ -65,6 +73,9 @@ export interface Dictionary {
     requestQuote: string;
     whatsapp: string;
     backToEquipment: string;
+    capacity: string;
+    liftHeight: string;
+    reference: string;
   };
   services: {
     eyebrow: string;
@@ -91,6 +102,7 @@ export interface Dictionary {
     success: string;
     error: string;
     whatsappPrompt: string;
+    changeEquipment: string;
   };
   contact: {
     title: string;
@@ -164,6 +176,14 @@ export const dictionaries: Record<Locale, Dictionary> = {
       featuredBadge: "Featured",
       resultsCount: "results",
       closeFilters: "Close filters",
+      year: "Year",
+      powerType: "Power type",
+      minCapacity: "Min. rated capacity",
+      minLiftHeight: "Min. lift height",
+      loadError: "Couldn't load equipment.",
+      retry: "Retry",
+      candidatesNotice: "Results are candidates — confirm exact specifications with our team.",
+      tellUsWhatYouNeed: "Tell us what you need",
     },
     equipmentDetail: {
       overview: "Overview",
@@ -177,6 +197,9 @@ export const dictionaries: Record<Locale, Dictionary> = {
       requestQuote: "Request a Quote",
       whatsapp: "WhatsApp",
       backToEquipment: "Back to Equipment",
+      capacity: "Rated capacity",
+      liftHeight: "Lift height",
+      reference: "Reference",
     },
     services: {
       eyebrow: "What We Offer",
@@ -203,6 +226,7 @@ export const dictionaries: Record<Locale, Dictionary> = {
       success: "Thank you — we received your request and will be in touch shortly.",
       error: "Something went wrong. Please try again or contact us on WhatsApp.",
       whatsappPrompt: "Prefer WhatsApp? Message us directly.",
+      changeEquipment: "Change",
     },
     contact: {
       title: "Contact",
@@ -273,6 +297,14 @@ export const dictionaries: Record<Locale, Dictionary> = {
       featuredBadge: "مميز",
       resultsCount: "نتيجة",
       closeFilters: "إغلاق الفلاتر",
+      year: "سنة الصنع",
+      powerType: "نوع الطاقة",
+      minCapacity: "الحد الأدنى للحمولة",
+      minLiftHeight: "الحد الأدنى لارتفاع الرفع",
+      loadError: "تعذر تحميل المعدات.",
+      retry: "إعادة المحاولة",
+      candidatesNotice: "النتائج مرشحة مبدئيًا — يرجى تأكيد المواصفات الدقيقة مع فريقنا.",
+      tellUsWhatYouNeed: "أخبرنا بما تحتاجه",
     },
     equipmentDetail: {
       overview: "نظرة عامة",
@@ -286,6 +318,9 @@ export const dictionaries: Record<Locale, Dictionary> = {
       requestQuote: "اطلب عرض سعر",
       whatsapp: "واتساب",
       backToEquipment: "العودة إلى المعدات",
+      capacity: "الحمولة المقررة",
+      liftHeight: "ارتفاع الرفع",
+      reference: "الرقم المرجعي",
     },
     services: {
       eyebrow: "ما نقدمه",
@@ -312,6 +347,7 @@ export const dictionaries: Record<Locale, Dictionary> = {
       success: "شكرًا لك — تم استلام طلبك وسنتواصل معك قريبًا.",
       error: "حدث خطأ ما. يرجى المحاولة مرة أخرى أو التواصل معنا عبر واتساب.",
       whatsappPrompt: "تفضل واتساب؟ راسلنا مباشرة.",
+      changeEquipment: "تغيير",
     },
     contact: {
       title: "تواصل معنا",

@@ -8,10 +8,19 @@ import { useEquipmentTypes } from "@/hooks/useEquipmentTypes";
 import {
   displayOrDash,
   equipmentTitle,
+  equipmentReferenceLabel,
+  buildEquipmentWhatsAppMessage,
   formatPrice,
   localizeCategory,
   localizeLocation,
 } from "@/lib/display";
+import {
+  extractCapacity,
+  extractLiftHeight,
+  formatCapacity,
+  formatLiftHeight,
+} from "@/lib/equipment-specs";
+import { localizeSpecKey, localizeSpecValue } from "@/lib/i18n/spec-keys";
 import { WhatsAppCta } from "@/components/site/WhatsAppCta";
 import { Container } from "@/components/ui/Container";
 import { Badge } from "@/components/ui/Badge";
@@ -66,7 +75,6 @@ export default function EquipmentDetail() {
     );
   }
 
-  const whatsappMessage = `${t.equipmentDetail.whatsapp}: ${equipmentTitle(equipment)}`;
   const specEntries = Object.entries(equipment.specifications ?? {});
   const gallery = [equipment.main_image, ...(equipment.additional_images ?? [])].filter(
     (src): src is string => Boolean(src),
@@ -75,6 +83,16 @@ export default function EquipmentDetail() {
   const bestSuitedFor = locale === "ar" ? equipment.best_suited_for_ar : equipment.best_suited_for_en;
   const category = localizeCategory(equipment.category, categoryTypes, locale);
   const location = localizeLocation(equipment.location, locale);
+  const title = equipmentTitle(equipment, category);
+  const referenceLabel = equipmentReferenceLabel(equipment, locale);
+  const whatsappMessage = buildEquipmentWhatsAppMessage(equipment, category, locale);
+  const capacity = extractCapacity(equipment.specifications);
+  const liftHeight = extractLiftHeight(equipment.specifications);
+  // Capacity/lift height are pulled out as distinct fields above, so they
+  // aren't repeated in the generic specifications table below.
+  const otherSpecEntries = specEntries.filter(
+    ([key]) => key !== capacity?.key && key !== liftHeight?.key,
+  );
 
   return (
     <Container className="py-8 sm:py-12">
@@ -94,7 +112,7 @@ export default function EquipmentDetail() {
                 <motion.img
                   key={gallery[activeImage]}
                   src={gallery[activeImage]}
-                  alt={equipmentTitle(equipment)}
+                  alt={title}
                   initial={{ opacity: 0, scale: 1.02 }}
                   animate={{ opacity: 1, scale: 1 }}
                   exit={{ opacity: 0 }}
@@ -104,7 +122,7 @@ export default function EquipmentDetail() {
               </AnimatePresence>
             ) : (
               <div className="flex h-full w-full items-center justify-center font-medium text-ink-300">
-                {equipmentTitle(equipment)}
+                {title}
               </div>
             )}
           </div>
@@ -114,7 +132,7 @@ export default function EquipmentDetail() {
                 <button
                   key={src + i}
                   onClick={() => setActiveImage(i)}
-                  aria-label={`${equipmentTitle(equipment)} — image ${i + 1}`}
+                  aria-label={`${title} — image ${i + 1}`}
                   aria-current={activeImage === i}
                   className={cn(
                     "h-16 w-20 shrink-0 overflow-hidden rounded border-2 transition-colors",
@@ -133,8 +151,13 @@ export default function EquipmentDetail() {
             {category}
           </span>
           <h1 className="mt-2 text-display-sm font-bold text-ink-900">
-            <Bdi dir="ltr">{equipmentTitle(equipment)}</Bdi>
+            <Bdi dir="ltr">{title}</Bdi>
           </h1>
+          {referenceLabel && (
+            <p className="mt-1 text-sm text-ink-500">
+              <Bdi dir="ltr">{referenceLabel}</Bdi>
+            </p>
+          )}
 
           <div className="mt-3 flex flex-wrap items-center gap-1.5">
             <Badge tone="neutral">{t.enums.condition[equipment.condition]}</Badge>
@@ -152,8 +175,8 @@ export default function EquipmentDetail() {
 
           <div className="mt-7 flex flex-wrap gap-3">
             <Link
-              to="/request-quote"
-              state={{ equipmentId: equipment.id, equipmentNeed: equipmentTitle(equipment) }}
+              to={`/request-quote?equipment=${encodeURIComponent(equipment.slug)}`}
+              state={{ equipmentId: equipment.id, equipmentNeed: title }}
               className="inline-flex h-12 items-center justify-center rounded bg-brand-500 px-7 text-sm font-semibold text-white transition-colors duration-150 hover:bg-brand-600"
             >
               {t.equipmentDetail.requestQuote}
@@ -162,6 +185,22 @@ export default function EquipmentDetail() {
           </div>
 
           <dl className="mt-9 grid grid-cols-2 gap-x-6 gap-y-4 border-t border-ink-100 pt-6 text-sm sm:grid-cols-3">
+            {capacity && (
+              <div>
+                <dt className="text-ink-400">{t.equipmentDetail.capacity}</dt>
+                <dd className="mt-0.5 font-medium text-ink-900">
+                  <Bdi dir="ltr">{formatCapacity(capacity, locale)}</Bdi>
+                </dd>
+              </div>
+            )}
+            {liftHeight && (
+              <div>
+                <dt className="text-ink-400">{t.equipmentDetail.liftHeight}</dt>
+                <dd className="mt-0.5 font-medium text-ink-900">
+                  <Bdi dir="ltr">{formatLiftHeight(liftHeight, locale)}</Bdi>
+                </dd>
+              </div>
+            )}
             <div>
               <dt className="text-ink-400">{t.equipmentDetail.year}</dt>
               <dd className="mt-0.5 font-medium text-ink-900">
@@ -174,17 +213,17 @@ export default function EquipmentDetail() {
             </div>
           </dl>
 
-          {specEntries.length > 0 && (
+          {otherSpecEntries.length > 0 && (
             <div className="mt-8 border-t border-ink-100 pt-6">
               <h2 className={sectionLabelClass(dir, "text-sm font-semibold text-ink-500")}>
                 {t.equipmentDetail.specifications}
               </h2>
               <dl className="mt-4 divide-y divide-ink-100">
-                {specEntries.map(([key, value]) => (
+                {otherSpecEntries.map(([key, value]) => (
                   <div key={key} className="flex items-center justify-between gap-4 py-2.5 text-sm">
-                    <dt className="text-ink-500">{key}</dt>
+                    <dt className="text-ink-500">{localizeSpecKey(key, locale)}</dt>
                     <dd className="font-medium text-ink-900">
-                      <Bdi>{String(value)}</Bdi>
+                      <Bdi>{localizeSpecValue(String(value), locale)}</Bdi>
                     </dd>
                   </div>
                 ))}

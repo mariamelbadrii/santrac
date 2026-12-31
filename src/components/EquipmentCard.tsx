@@ -4,10 +4,12 @@ import type { EquipmentRow } from "@/lib/database.types";
 import {
   displayOrDash,
   equipmentTitle,
+  equipmentReferenceLabel,
   formatPrice,
   localizeCategory,
   localizeLocation,
 } from "@/lib/display";
+import { extractCapacity, extractLiftHeight, formatCapacity, formatLiftHeight } from "@/lib/equipment-specs";
 import { useI18n } from "@/lib/i18n";
 import { useEquipmentTypes } from "@/hooks/useEquipmentTypes";
 import { Badge } from "@/components/ui/Badge";
@@ -26,6 +28,10 @@ export function EquipmentCard({ equipment }: { equipment: EquipmentRow }) {
   const ArrowIcon = dir === "rtl" ? ArrowLeft : ArrowRight;
   const category = localizeCategory(equipment.category, categoryTypes, locale);
   const location = localizeLocation(equipment.location, locale);
+  const title = equipmentTitle(equipment, category);
+  const referenceLabel = equipmentReferenceLabel(equipment, locale);
+  const capacity = extractCapacity(equipment.specifications);
+  const liftHeight = extractLiftHeight(equipment.specifications);
 
   return (
     <Link
@@ -36,13 +42,13 @@ export function EquipmentCard({ equipment }: { equipment: EquipmentRow }) {
         {equipment.main_image ? (
           <img
             src={equipment.main_image}
-            alt={equipmentTitle(equipment)}
+            alt={title}
             className="h-full w-full object-cover transition-transform duration-300 ease-swift group-hover:scale-[1.03]"
             loading="lazy"
           />
         ) : (
           <div className="flex h-full w-full items-center justify-center text-sm font-medium text-ink-300">
-            {equipmentTitle(equipment)}
+            {title}
           </div>
         )}
         {equipment.featured && (
@@ -62,8 +68,13 @@ export function EquipmentCard({ equipment }: { equipment: EquipmentRow }) {
           {category}
         </span>
         <h3 className="text-lg font-semibold leading-snug text-ink-900">
-          <Bdi dir="ltr">{equipmentTitle(equipment)}</Bdi>
+          <Bdi dir="ltr">{title}</Bdi>
         </h3>
+        {referenceLabel && (
+          <p className="-mt-1.5 text-xs text-ink-400">
+            <Bdi dir="ltr">{referenceLabel}</Bdi>
+          </p>
+        )}
 
         <div className="flex flex-wrap items-center gap-1.5">
           <Badge tone={conditionTone[equipment.condition]}>{t.enums.condition[equipment.condition]}</Badge>
@@ -72,7 +83,23 @@ export function EquipmentCard({ equipment }: { equipment: EquipmentRow }) {
               <Bdi dir="ltr">{equipment.year}</Bdi>
             </Badge>
           )}
+          <Badge tone={equipment.availability === "sold" ? "warning" : "success"}>
+            {t.enums.availability[equipment.availability]}
+          </Badge>
         </div>
+
+        {(capacity || liftHeight) && (
+          <p className="text-sm text-ink-600">
+            <Bdi dir="ltr">
+              {[
+                capacity && formatCapacity(capacity, locale),
+                liftHeight && formatLiftHeight(liftHeight, locale),
+              ]
+                .filter(Boolean)
+                .join(" · ")}
+            </Bdi>
+          </p>
+        )}
 
         {location && (
           <p className="flex items-center gap-1.5 text-sm text-ink-500">

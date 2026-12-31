@@ -23,8 +23,29 @@ export function formatPrice(
   return locale === "ar" ? `${amount} ج.م.` : `${amount} EGP`;
 }
 
-export function equipmentTitle(equipment: Pick<EquipmentRow, "brand" | "model">): string {
+// `localizedCategory` is only used as a fallback title when the model is
+// flagged as an unverified reference label (model_is_reference) — pass the
+// already-localized category name where you have one (see localizeCategory
+// below); omitting it just keeps showing brand + model as before.
+export function equipmentTitle(
+  equipment: Pick<EquipmentRow, "brand" | "model" | "model_is_reference">,
+  localizedCategory?: string,
+): string {
+  if (equipment.model_is_reference && localizedCategory) {
+    return `${equipment.brand} ${localizedCategory}`.trim();
+  }
   return `${equipment.brand} ${equipment.model}`.trim();
+}
+
+// A visible "Reference: TCM 6" line for listings whose model is an
+// internal stock label rather than a verified manufacturer model number.
+// Returns null for ordinary (verified) listings.
+export function equipmentReferenceLabel(
+  equipment: Pick<EquipmentRow, "model" | "model_is_reference">,
+  locale: "en" | "ar",
+): string | null {
+  if (!equipment.model_is_reference) return null;
+  return locale === "ar" ? `مرجع: ${equipment.model}` : `Reference: ${equipment.model}`;
 }
 
 // equipment.category is stored as free text matching an equipment_types
@@ -68,4 +89,32 @@ export function localizeLocation(
 ): string | null | undefined {
   if (locale !== "ar" || !location) return location;
   return KNOWN_LOCATIONS_AR[location.trim().toLowerCase()] ?? location;
+}
+
+// A stable, shareable public URL for a listing — used for the WhatsApp
+// draft below and for the quote page's shareable link.
+export function publicEquipmentUrl(slug: string): string {
+  const origin = typeof window !== "undefined" ? window.location.origin : "";
+  return `${origin}/equipment/${slug}`;
+}
+
+// Natural-language WhatsApp draft in the current locale, asking the team to
+// confirm price/availability and offering an inspection, with the public
+// listing link appended. Opening this draft is not a submitted lead — it's
+// just a prefilled message the customer still has to send.
+export function buildEquipmentWhatsAppMessage(
+  equipment: Pick<EquipmentRow, "brand" | "model" | "model_is_reference" | "year" | "slug">,
+  localizedCategory: string,
+  locale: "en" | "ar",
+): string {
+  const title = equipmentTitle(equipment, localizedCategory);
+  const withYear = equipment.year ? `${equipment.year} ${title}` : title;
+  const url = publicEquipmentUrl(equipment.slug);
+
+  if (locale === "ar") {
+    const reference = equipment.model_is_reference ? `، مرجع ${equipment.model}` : "";
+    return `مرحبًا سانتراك، هل يمكنكم تأكيد السعر والتوفر لـ ${withYear}${reference}؟ أرغب أيضًا في ترتيب معاينة.\n${url}`;
+  }
+  const reference = equipment.model_is_reference ? `, reference ${equipment.model}` : "";
+  return `Hello SANTRAC, could you confirm the price and availability of the ${withYear}${reference}? I would also like to arrange an inspection.\n${url}`;
 }

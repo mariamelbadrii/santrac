@@ -51,6 +51,7 @@ export function EquipmentForm({ initialValues, onSubmit, submitLabel }: Equipmen
           category: initialValues.category,
           brand: initialValues.brand,
           model: initialValues.model,
+          model_is_reference: initialValues.model_is_reference,
           year: initialValues.year,
           condition: initialValues.condition,
           location: initialValues.location,
@@ -72,6 +73,7 @@ export function EquipmentForm({ initialValues, onSubmit, submitLabel }: Equipmen
           condition: "used",
           availability: "in_stock",
           price_mode: "on_request",
+          model_is_reference: false,
         },
   });
 
@@ -122,6 +124,18 @@ export function EquipmentForm({ initialValues, onSubmit, submitLabel }: Equipmen
       <Field label="Model" htmlFor="model" required error={errors.model?.message}>
         <Input id="model" {...register("model")} />
       </Field>
+      <div className="flex items-end pb-2.5 sm:col-span-2">
+        <label className="flex items-start gap-2 text-sm text-ink-700">
+          <input type="checkbox" className="mt-0.5" {...register("model_is_reference")} />
+          <span>
+            This is an internal stock/reference label, not a verified manufacturer model number
+            <span className="block text-xs text-ink-500">
+              The public site will show it as "Reference: {"{model}"}" instead of a real model —
+              use this for labels like "TCM 6" that look like a model number but aren't confirmed.
+            </span>
+          </span>
+        </label>
+      </div>
       <Field label="Year" htmlFor="year">
         <Input id="year" type="number" {...register("year", { valueAsNumber: true })} />
       </Field>

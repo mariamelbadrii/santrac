@@ -30,6 +30,7 @@ export interface EquipmentRow {
   category: string;
   brand: string;
   model: string;
+  model_is_reference: boolean;
   year: number | null;
   condition: EquipmentCondition;
   location: string | null;

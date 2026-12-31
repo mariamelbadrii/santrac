@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { CheckCircle2 } from "lucide-react";
@@ -25,6 +25,7 @@ export function RequestQuoteForm({ equipmentId, prefillEquipmentNeed }: RequestQ
     handleSubmit,
     formState: { errors },
     reset,
+    getValues,
   } = useForm<LeadInput>({
     resolver: zodResolver(leadSchema),
     defaultValues: {
@@ -32,6 +33,15 @@ export function RequestQuoteForm({ equipmentId, prefillEquipmentNeed }: RequestQ
       equipment_id: equipmentId,
     },
   });
+
+  // equipmentId/prefillEquipmentNeed can arrive after the initial mount
+  // (resolving a shared ?equipment=<slug> link is async) - only backfill
+  // them if the customer hasn't already typed something of their own.
+  useEffect(() => {
+    if (prefillEquipmentNeed && !getValues("equipment_need")) {
+      reset({ equipment_need: prefillEquipmentNeed, equipment_id: equipmentId });
+    }
+  }, [prefillEquipmentNeed, equipmentId, getValues, reset]);
 
   const onSubmit = async (values: LeadInput) => {
     if (values.website) return; // honeypot triggered, silently drop
