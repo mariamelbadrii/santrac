@@ -119,7 +119,7 @@ export function buildEquipmentWhatsAppMessage(
 
   if (locale === "ar") {
     const reference = equipment.model_is_reference ? `، مرجع ${equipment.model}` : "";
-    return `مرحبًا سانتراك، هل يمكنكم تأكيد السعر والتوفر لـ ${withYear}${reference}؟ أرغب أيضًا في ترتيب معاينة.\n${url}`;
+    return `مرحبًا صانتراك، هل يمكنكم تأكيد السعر والتوفر لـ ${withYear}${reference}؟ أرغب أيضًا في ترتيب معاينة.\n${url}`;
   }
   const reference = equipment.model_is_reference ? `, reference ${equipment.model}` : "";
   return `Hello SANTRAC, could you confirm the price and availability of the ${withYear}${reference}? I would also like to arrange an inspection.\n${url}`;

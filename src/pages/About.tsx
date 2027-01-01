@@ -36,7 +36,7 @@ export default function About() {
 
   const intro =
     locale === "ar"
-      ? "سانتراك شركة مصرية متخصصة في المعدات الثقيلة والصناعية المستعملة."
+      ? "صانتراك شركة مصرية متخصصة في المعدات الثقيلة والصناعية المستعملة."
       : "SANTRAC is an Egyptian company specializing in used heavy and industrial equipment.";
 
   useDocumentMeta({

@@ -284,11 +284,11 @@ export const dictionaries: Record<Locale, Dictionary> = {
       subtitle: "تصفح المعدات المتوفرة في مدينة العاشر من رمضان ورتّب معاينة مع فريقنا.",
       ctaPrimary: "تصفح المعدات",
       ctaSecondary: "اطلب عرض سعر",
-      whySantrac: "لماذا سانتراك",
+      whySantrac: "لماذا صانتراك",
       featured: "معدات مميزة",
       categories: "تصفح حسب الفئة",
       services: "الخدمات",
-      aboutPreview: "عن سانتراك",
+      aboutPreview: "عن صانتراك",
       viewAll: "عرض كل المعدات",
       servicesCta: "عرض الخدمات",
       aboutCta: "المزيد عنا",
@@ -301,7 +301,7 @@ export const dictionaries: Record<Locale, Dictionary> = {
     equipment: {
       eyebrow: "الفهرس",
       title: "المعدات",
-      subtitle: "تصفح معدات سانتراك الثقيلة والصناعية المتوفرة.",
+      subtitle: "تصفح معدات صانتراك الثقيلة والصناعية المتوفرة.",
       searchPlaceholder: "ابحث بالماركة أو الموديل",
       filters: "الفلاتر",
       category: "الفئة",
@@ -355,7 +355,7 @@ export const dictionaries: Record<Locale, Dictionary> = {
       subtitle: "ما نقدمه مع كل عملية بيع.",
     },
     about: {
-      title: "عن سانتراك",
+      title: "عن صانتراك",
       eyebrow: "شركة راسخة وموثوقة",
     },
     requestQuote: {

@@ -38,7 +38,7 @@ describe("buildEquipmentWhatsAppMessage", () => {
 
   it("produces a natural Arabic draft", () => {
     const message = buildEquipmentWhatsAppMessage(verified, "رافعة شوكية", "ar");
-    expect(message).toContain("سانتراك");
+    expect(message).toContain("صانتراك");
     expect(message).toContain("معاينة");
     expect(message).toContain(publicEquipmentUrl("jcb-535-140"));
   });
