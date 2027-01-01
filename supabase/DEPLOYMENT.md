@@ -6,6 +6,24 @@ it, never against production. **Run the fingerprint query below yourself
 before running anything else.** Do not assume which migrations are already
 applied; confirm it.
 
+## Confirmed production setup
+
+- **Hosting:** Vercel, project `santrac`, domain `www.santracforklift.com`.
+- **Source branch:** `claude/new-session-fnm24j` (the GitHub repo's own
+  default branch is unrelated to this - Vercel deploys from this branch
+  regardless of which one GitHub shows as default).
+- **Deploy method:** Vercel CLI.
+- **Live commit at time of writing:** `dfc0624` ("Move GA4 to the official
+  static snippet in index.html"). This repo's `HEAD` is 5 commits ahead of
+  that (`0676ea8`, `80bb984`, `3394ed5`, `7db29ee`, `ae6b237`), which matters
+  for Step 0 below: `dfc0624` predates migration **0007**, not just 0009 -
+  so don't assume 0007 is already applied either. Confirm everything with
+  the fingerprint query, not by inference from commit history.
+- A Vercel deploy and a Supabase migration are two independent actions -
+  deploying the frontend does not apply any SQL, and applying SQL does not
+  deploy the frontend. See "Deployment order" below for which must happen
+  first and why.
+
 ## Step 0 - find out what's actually applied (read-only, safe to run anytime)
 
 Run this in the Supabase SQL editor (or `psql`) against your **production**
@@ -206,6 +224,31 @@ instead of guessing.
 
 ## Rollback
 
+### Frontend (Vercel) - fast and safe, do this first if anything looks wrong
+
+Vercel keeps every previous deployment. Rolling the frontend back does not
+touch the database and takes effect in seconds:
+
+```
+vercel rollback
+```
+
+(or, in the Vercel dashboard: Deployments -> find the previous production
+deployment (`dfc0624`) -> "..." -> Promote to Production). This is always
+the first move if something looks wrong after deploying - it's cheap,
+instant, and buys time to investigate the database side without customers
+seeing a broken site.
+
+**Important ordering note:** because this deploy also jumps the DB forward
+through migrations 0007-0017, a frontend-only rollback after those have been
+applied leaves the database schema ahead of what the rolled-back frontend
+(`dfc0624`) expects. That specific combination is harmless - `dfc0624`'s code
+never references any column/table/function added by 0007-0017, so it simply
+ignores them - but don't go further and roll the database back too unless
+you actually need to (see the per-migration notes below first).
+
+### Database
+
 Each new migration documents its own exact reverse in its header comment:
 
 - **0008**: drop `leads_guard_trigger`/`leads_guard()`/the idempotency index,
@@ -220,7 +263,11 @@ If you roll back 0008/0009 after the new frontend is live, roll the frontend
 back to the matching prior commit first - the deployed form will otherwise
 keep sending columns that no longer exist.
 
-Rolling back 0001-0007 is not something this document covers: those carry
+- **0007**: `alter table equipment drop column if exists model_is_reference;`
+  (safe - it's a single additive column with a default, nothing else reads
+  or depends on it existing).
+
+Rolling back 0001-0006 is not something this document covers: those carry
 real inventory/leads/admin data, and reversing them means dropping tables.
 Do not do this without a verified restore path from your Step 1 backup.
 
@@ -257,6 +304,11 @@ have a fresh backup of, since 0013's drop is irreversible without one.
 
 ## Required environment variables (no secrets committed)
 
+**Confirmed: this round (0007-0017, including all of RBAC) introduces no new
+environment variables.** `src/lib/config.ts` was checked directly - the set
+below is unchanged from what's presumably already configured in Vercel's
+project settings today.
+
 - `VITE_SUPABASE_URL` - this project's Supabase URL.
 - `VITE_SUPABASE_ANON_KEY` - this project's anon/public key (safe for the
   client bundle; it's the anon role whose RLS-restricted access this
@@ -271,3 +323,10 @@ have a fresh backup of, since 0013's drop is irreversible without one.
 Nothing above is a secret in the sense of needing to stay out of the client
 bundle - the anon key is designed to be public and relies on RLS, which this
 document's verification checklist specifically re-confirms still holds.
+
+The one new piece of backend configuration this round adds is the
+`invite-employee` edge function, and it needs **no manual env var setup at
+all** - it calls `Deno.env.get("SUPABASE_URL")` / `SUPABASE_SERVICE_ROLE_KEY`,
+both of which Supabase injects automatically into every edge function at
+deploy time. There is nothing to add in Vercel for this - it's entirely a
+Supabase-side deploy (`supabase functions deploy invite-employee`).
